@@ -1,6 +1,7 @@
 use crate::models::HotkeyBinding;
 use windows::core::BOOL;
 use windows::Win32::Foundation::HWND;
+use windows::Win32::Globalization::GetUserDefaultLocaleName;
 use windows::Win32::Graphics::Dwm::{DwmSetWindowAttribute, DWMWA_USE_IMMERSIVE_DARK_MODE};
 use windows::Win32::System::Diagnostics::Debug::Beep;
 use windows::Win32::UI::HiDpi::{
@@ -37,6 +38,44 @@ pub fn set_dark_titlebar(hwnd: HWND, dark: bool) {
             &value as *const _ as *const _,
             std::mem::size_of::<BOOL>() as u32,
         );
+    }
+}
+
+pub fn map_locale_to_lang(locale: &str) -> &'static str {
+    let lower = locale.trim().to_ascii_lowercase();
+    let prefix = lower.split(['-', '_']).next().unwrap_or("");
+    match prefix {
+        "pt" => "pt",
+        "es" => "es",
+        "fr" => "fr",
+        "de" => "de",
+        "it" => "it",
+        "nl" => "nl",
+        "pl" => "pl",
+        "ru" => "ru",
+        "ja" => "ja",
+        "zh" => "zh",
+        _ => "en",
+    }
+}
+
+pub fn detect_system_language() -> String {
+    let mut buf = [0u16; 85];
+    let len = unsafe { GetUserDefaultLocaleName(&mut buf) };
+    if len > 1 {
+        let s = String::from_utf16_lossy(&buf[..(len - 1) as usize]);
+        map_locale_to_lang(&s).to_string()
+    } else {
+        "en".to_string()
+    }
+}
+
+pub fn resolve_language(pref: &str) -> String {
+    let p = pref.trim().to_ascii_lowercase();
+    if p.is_empty() || p == "auto" {
+        detect_system_language()
+    } else {
+        map_locale_to_lang(&p).to_string()
     }
 }
 
@@ -281,5 +320,24 @@ mod tests {
         assert_eq!(vk_name(0x4D), "M");
         let b = HotkeyBinding::key(0x4D, true, false, true, "");
         assert_eq!(format_hotkey_display(&b), "Ctrl+Shift+M");
+    }
+
+    #[test]
+    fn locale_mapping_covers_supported_languages_and_fallback() {
+        assert_eq!(map_locale_to_lang("en-US"), "en");
+        assert_eq!(map_locale_to_lang("pt-PT"), "pt");
+        assert_eq!(map_locale_to_lang("pt_BR"), "pt");
+        assert_eq!(map_locale_to_lang("es-ES"), "es");
+        assert_eq!(map_locale_to_lang("fr-FR"), "fr");
+        assert_eq!(map_locale_to_lang("de-DE"), "de");
+        assert_eq!(map_locale_to_lang("it-IT"), "it");
+        assert_eq!(map_locale_to_lang("nl-NL"), "nl");
+        assert_eq!(map_locale_to_lang("pl-PL"), "pl");
+        assert_eq!(map_locale_to_lang("ru-RU"), "ru");
+        assert_eq!(map_locale_to_lang("ja-JP"), "ja");
+        assert_eq!(map_locale_to_lang("zh-CN"), "zh");
+        assert_eq!(map_locale_to_lang("zh-TW"), "zh");
+        assert_eq!(map_locale_to_lang("sv-SE"), "en");
+        assert_eq!(map_locale_to_lang(""), "en");
     }
 }

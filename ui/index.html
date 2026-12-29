@@ -16,7 +16,7 @@
         </div>
         <div class="brand-text">
           <div class="brand-name">PulseClick</div>
-          <div class="brand-sub">Precision Engine</div>
+          <div class="brand-sub" data-i18n="brand_sub">Precision Engine</div>
         </div>
       </div>
 
@@ -70,8 +70,8 @@
           <span class="swatch-xs" id="liveCursorSwatch"></span>
           <span class="mono" id="liveCursorCoords">0, 0</span>
           <span class="mono muted" id="liveCursorHex">#000000</span>
-          <button class="lang-pill" id="btnLangQuick" title="Switch language (EN / PT)">EN</button>
         </div>
+        <select id="langQuickSelect" class="lang-select-side" title="Language"></select>
         <button class="btn-panic" id="btnPanic">
           <span data-i18n="panic_stop">Panic Stop</span>
           <kbd id="kbdPanic">F8</kbd>
@@ -93,15 +93,15 @@
 
         <div class="topbar-metrics">
           <div class="metric-chip">
-            <span class="metric-label">CPS</span>
+            <span class="metric-label" data-i18n="metric_cps">CPS</span>
             <span class="metric-val mono" id="topCps">0.0</span>
           </div>
           <div class="metric-chip">
-            <span class="metric-label">CLICKS</span>
+            <span class="metric-label" data-i18n="metric_clicks">CLICKS</span>
             <span class="metric-val mono" id="topClicks">0</span>
           </div>
           <div class="metric-chip">
-            <span class="metric-label">TIME</span>
+            <span class="metric-label" data-i18n="metric_time">TIME</span>
             <span class="metric-val mono" id="topTime">0.0s</span>
           </div>
         </div>
@@ -152,7 +152,7 @@
             <!-- Timing & Interval Card -->
             <div class="card">
               <div class="card-head">
-                <h2>Timing & Interval</h2>
+                <h2 data-i18n="card_timing">Timing & Interval</h2>
                 <div class="seg-mini" id="intervalModeSeg">
                   <button data-val="cps" class="active">CPS</button>
                   <button data-val="fixed">H:M:S:ms:µs</button>
@@ -161,7 +161,7 @@
 
               <div id="intervalCpsPane">
                 <div class="row-between mb-8">
-                  <label class="label">Target Clicks Per Second</label>
+                  <label class="label" data-i18n="lbl_target_cps">Target Clicks Per Second</label>
                   <div class="input-with-unit">
                     <input type="number" id="targetCps" min="0.01" max="10000" step="0.5" value="10" class="w-90 mono" />
                     <span>CPS</span>
@@ -194,7 +194,7 @@
               <div class="divider"></div>
 
               <div class="row-between">
-                <label class="switch-label"><input type="checkbox" id="jitterEnabled"/><span class="sw"></span>Random Timing Jitter (Humanizer)</label>
+                <label class="switch-label"><input type="checkbox" id="jitterEnabled"/><span class="sw"></span><span data-i18n="lbl_jitter">Random Timing Jitter (Humanizer)</span></label>
                 <select id="jitterDist" class="select-sm">
                   <option value="gaussian">Gaussian Bell</option>
                   <option value="uniform">Uniform</option>
@@ -211,7 +211,7 @@
             <!-- Action & Button Card -->
             <div class="card">
               <div class="card-head">
-                <h2>Click Action</h2>
+                <h2 data-i18n="card_action">Click Action</h2>
                 <select id="dispatchBackend" class="select-sm" title="Input dispatch method">
                   <option value="send_input">SendInput (Recommended)</option>
                   <option value="legacy_event">Legacy mouse_event</option>
@@ -221,7 +221,7 @@
 
               <div class="grid-3">
                 <div class="field">
-                  <label>Mouse Button</label>
+                  <label data-i18n="lbl_btn">Mouse Button</label>
                   <select id="mouseButton">
                     <option value="left">Left</option>
                     <option value="right">Right</option>
@@ -231,7 +231,7 @@
                   </select>
                 </div>
                 <div class="field">
-                  <label>Click Type</label>
+                  <label data-i18n="lbl_ctype">Click Type</label>
                   <select id="clickType">
                     <option value="single">Single</option>
                     <option value="double">Double</option>
@@ -245,18 +245,18 @@
                   </select>
                 </div>
                 <div class="field">
-                  <label>Scroll Notches</label>
+                  <label data-i18n="lbl_scroll">Scroll Notches</label>
                   <input type="number" id="scrollNotches" min="1" max="50" value="3" class="mono"/>
                 </div>
               </div>
 
               <div class="grid-2 mt-10">
-                <div class="field"><label>Button Hold Duration (ms)</label><input type="number" id="holdDurationMs" min="0" max="5000" step="1" value="12" class="mono"/></div>
-                <div class="field"><label>Hold Duration Jitter (±ms)</label><input type="number" id="holdJitterMs" min="0" max="1000" step="1" value="0" class="mono"/></div>
+                <div class="field"><label data-i18n="lbl_hold_ms">Button Hold Duration (ms)</label><input type="number" id="holdDurationMs" min="0" max="5000" step="1" value="12" class="mono"/></div>
+                <div class="field"><label data-i18n="lbl_hold_jit">Hold Duration Jitter (±ms)</label><input type="number" id="holdJitterMs" min="0" max="1000" step="1" value="0" class="mono"/></div>
               </div>
 
               <div class="mt-10">
-                <label class="label mb-6">Hold Modifier Keys During Click</label>
+                <label class="label mb-6" data-i18n="lbl_mods">Hold Modifier Keys During Click</label>
                 <div class="mod-row">
                   <label class="mod-chip"><input type="checkbox" id="modCtrl"/><span>Ctrl</span></label>
                   <label class="mod-chip"><input type="checkbox" id="modAlt"/><span>Alt</span></label>
@@ -268,11 +268,11 @@
               <div class="divider"></div>
               <div class="grid-2">
                 <div class="field">
-                  <label>Start Countdown (sec)</label>
+                  <label data-i18n="lbl_start_delay">Start Countdown (sec)</label>
                   <input type="number" id="startDelaySec" min="0" max="300" step="0.5" value="0" class="mono"/>
                 </div>
                 <div class="field">
-                  <label>Position Jitter (±px)</label>
+                  <label data-i18n="lbl_pos_jitter">Position Jitter (±px)</label>
                   <input type="number" id="posJitterPx" min="0" max="200" value="0" class="mono"/>
                 </div>
               </div>
@@ -281,17 +281,17 @@
             <!-- Cursor Location & Movement Card -->
             <div class="card">
               <div class="card-head">
-                <h2>Cursor Position & Motion</h2>
+                <h2 data-i18n="card_cursor">Cursor Position & Motion</h2>
                 <button class="btn-secondary-sm" id="btnPickFixed">
                   <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
-                  Pick Position
+                  <span data-i18n="btn_pick_pos">Pick Position</span>
                 </button>
               </div>
 
               <div class="radio-cards mb-10" id="locationModeCards">
-                <button data-val="current_cursor" class="active">Follow Cursor</button>
-                <button data-val="fixed_point">Fixed Point</button>
-                <button data-val="random_region">Random Region</button>
+                <button data-val="current_cursor" class="active" data-i18n="loc_cursor">Follow Cursor</button>
+                <button data-val="fixed_point" data-i18n="loc_fixed">Fixed Point</button>
+                <button data-val="random_region" data-i18n="loc_region">Random Region</button>
               </div>
 
               <div id="locFixedPane" class="hidden mb-10">
@@ -317,7 +317,7 @@
 
               <div class="grid-2">
                 <div class="field">
-                  <label>Movement Style</label>
+                  <label data-i18n="lbl_move_style">Movement Style</label>
                   <select id="movementStyle">
                     <option value="instant">Instant Teleport</option>
                     <option value="linear">Smooth Linear</option>
@@ -325,38 +325,38 @@
                   </select>
                 </div>
                 <div class="field">
-                  <label>Move Duration (ms)</label>
+                  <label data-i18n="lbl_move_dur">Move Duration (ms)</label>
                   <input type="number" id="moveDurationMs" min="10" max="3000" value="120" class="mono"/>
                 </div>
               </div>
-              <label class="switch-label mt-10"><input type="checkbox" id="returnCursor"/><span class="sw"></span>Restore cursor to original position after each click</label>
+              <label class="switch-label mt-10"><input type="checkbox" id="returnCursor"/><span class="sw"></span><span data-i18n="lbl_return_cursor">Restore cursor to original position after each click</span></label>
             </div>
 
             <!-- Repeat Limits, Burst & Ramp Card -->
             <div class="card">
               <div class="card-head">
-                <h2>Repeat, Burst & Ramp</h2>
+                <h2 data-i18n="card_repeat">Repeat, Burst & Ramp</h2>
               </div>
 
               <div class="radio-cards mb-10" id="repeatModeCards">
-                <button data-val="infinite" class="active">Until Stopped</button>
-                <button data-val="count">Click Count</button>
-                <button data-val="duration">Duration</button>
+                <button data-val="infinite" class="active" data-i18n="rep_inf">Until Stopped</button>
+                <button data-val="count" data-i18n="rep_count">Click Count</button>
+                <button data-val="duration" data-i18n="rep_dur">Duration</button>
               </div>
               <div class="grid-2 mb-10">
-                <div class="field" id="repCountWrap"><label>Stop After Clicks</label><input type="number" id="repeatCount" min="1" max="100000000" value="100" class="mono"/></div>
-                <div class="field" id="repDurWrap"><label>Stop After Seconds</label><input type="number" id="repeatDurationSec" min="1" max="864000" value="60" class="mono"/></div>
+                <div class="field" id="repCountWrap"><label data-i18n="lbl_stop_clicks">Stop After Clicks</label><input type="number" id="repeatCount" min="1" max="100000000" value="100" class="mono"/></div>
+                <div class="field" id="repDurWrap"><label data-i18n="lbl_stop_sec">Stop After Seconds</label><input type="number" id="repeatDurationSec" min="1" max="864000" value="60" class="mono"/></div>
               </div>
 
               <div class="divider"></div>
-              <label class="switch-label mb-8"><input type="checkbox" id="burstEnabled"/><span class="sw"></span>Burst Mode (rapid shots + cooldown)</label>
+              <label class="switch-label mb-8"><input type="checkbox" id="burstEnabled"/><span class="sw"></span><span data-i18n="lbl_burst">Burst Mode (rapid shots + cooldown)</span></label>
               <div class="grid-2 mb-10">
                 <div class="field"><label>Clicks Per Burst</label><input type="number" id="burstCount" min="1" max="1000" value="5" class="mono"/></div>
                 <div class="field"><label>Cooldown (ms)</label><input type="number" id="burstCooldownMs" min="1" max="600000" value="500" class="mono"/></div>
               </div>
 
               <div class="divider"></div>
-              <label class="switch-label mb-8"><input type="checkbox" id="rampEnabled"/><span class="sw"></span>Ramp CPS Over Time</label>
+              <label class="switch-label mb-8"><input type="checkbox" id="rampEnabled"/><span class="sw"></span><span data-i18n="lbl_ramp">Ramp CPS Over Time</span></label>
               <div class="grid-3">
                 <div class="field"><label>Start CPS</label><input type="number" id="rampStartCps" min="0.1" max="5000" step="0.5" value="2" class="mono"/></div>
                 <div class="field"><label>End CPS</label><input type="number" id="rampEndCps" min="0.1" max="5000" step="0.5" value="15" class="mono"/></div>
@@ -370,14 +370,14 @@
         <section class="view" id="view-sequence">
           <div class="view-head">
             <div>
-              <h1>Multi-Point Sequence</h1>
-              <p class="subtitle">Chain clicks, drags, scrolls, keys, text typing, waits, and pixel checks. Drag rows to reorder.</p>
+              <h1 data-i18n="seq_title">Multi-Point Sequence</h1>
+              <p class="subtitle" data-i18n="seq_sub">Chain clicks, drags, scrolls, keys, text typing, waits, and pixel checks. Drag rows to reorder.</p>
             </div>
             <div class="btn-row">
-              <button class="btn-secondary-sm" id="btnSeqPins">Toggle Pins</button>
-              <button class="btn-secondary-sm" id="btnSeqPickAdd">+ Pick Click Point</button>
-              <button class="btn-primary-sm" id="btnSeqAddStep">+ Add Step</button>
-              <button class="btn-accent-sm" id="btnRunSequence">Run Sequence</button>
+              <button class="btn-secondary-sm" id="btnSeqPins" data-i18n="btn_toggle_pins">Toggle Pins</button>
+              <button class="btn-secondary-sm" id="btnSeqPickAdd" data-i18n="btn_pick_add">+ Pick Click Point</button>
+              <button class="btn-primary-sm" id="btnSeqAddStep" data-i18n="btn_add_step">+ Add Step</button>
+              <button class="btn-accent-sm" id="btnRunSequence" data-i18n="btn_run_seq">Run Sequence</button>
             </div>
           </div>
 
@@ -403,10 +403,10 @@
               </div>
             </div>
             <div class="row-between mt-8">
-              <label class="switch-label"><input type="checkbox" id="seqReturnCursor"/><span class="sw"></span>Restore cursor after each loop</label>
+              <label class="switch-label"><input type="checkbox" id="seqReturnCursor"/><span class="sw"></span><span data-i18n="lbl_return_loop">Restore cursor after each loop</span></label>
               <div class="row-gap">
                 <span class="hint mono" id="seqDurationEst">Loop est: 0.0s</span>
-                <button class="btn-ghost-danger" id="btnSeqClear">Clear All Steps</button>
+                <button class="btn-ghost-danger" id="btnSeqClear" data-i18n="btn_clear_steps">Clear All Steps</button>
               </div>
             </div>
           </div>
@@ -418,8 +418,8 @@
         <section class="view" id="view-macros">
           <div class="view-head">
             <div>
-              <h1>Macro Recorder & Library</h1>
-              <p class="subtitle">Capture real mouse & keyboard timing globally, edit events, adjust speed, or convert to a sequence.</p>
+              <h1 data-i18n="mac_title">Macro Recorder & Library</h1>
+              <p class="subtitle" data-i18n="mac_sub">Capture real mouse & keyboard timing globally, edit events, adjust speed, or convert to a sequence.</p>
             </div>
             <div class="btn-row">
               <button class="btn-rec" id="btnMacroRecord">
@@ -428,14 +428,14 @@
                 <kbd id="kbdRec">F9</kbd>
               </button>
               <button class="btn-accent-sm" id="btnMacroPlay">
-                Play Macro <kbd id="kbdPlayMacro">F10</kbd>
+                <span data-i18n="btn_play_macro">Play Macro</span> <kbd id="kbdPlayMacro">F10</kbd>
               </button>
             </div>
           </div>
 
           <div class="grid-2 mb-12">
             <div class="card">
-              <div class="card-head"><h2>Recording Filters</h2><span class="hint mono" id="macroEventCount">0 events</span></div>
+              <div class="card-head"><h2 data-i18n="card_rec_filters">Recording Filters</h2><span class="hint mono" id="macroEventCount">0 events</span></div>
               <div class="check-grid">
                 <label class="switch-label"><input type="checkbox" id="recClicks"/><span class="sw"></span>Mouse Clicks</label>
                 <label class="switch-label"><input type="checkbox" id="recWheel"/><span class="sw"></span>Mouse Wheel</label>
@@ -470,22 +470,22 @@
                 <div class="field"><label>Loop Pause (ms)</label><input type="number" id="macroLoopPause" min="0" value="200" class="mono"/></div>
               </div>
               <div class="btn-row mt-10">
-                <button class="btn-primary-sm" id="btnMacroSave">Save to Library</button>
-                <button class="btn-secondary-sm" id="btnMacroToSeq">Convert → Sequence</button>
-                <button class="btn-secondary-sm" id="btnMacroExport">Export JSON</button>
-                <button class="btn-secondary-sm" id="btnMacroImport">Import JSON</button>
-                <button class="btn-ghost-danger" id="btnMacroClear">Clear</button>
+                <button class="btn-primary-sm" id="btnMacroSave" data-i18n="btn_save_lib">Save to Library</button>
+                <button class="btn-secondary-sm" id="btnMacroToSeq" data-i18n="btn_to_seq">Convert → Sequence</button>
+                <button class="btn-secondary-sm" id="btnMacroExport" data-i18n="btn_export_json">Export JSON</button>
+                <button class="btn-secondary-sm" id="btnMacroImport" data-i18n="btn_import_json">Import JSON</button>
+                <button class="btn-ghost-danger" id="btnMacroClear" data-i18n="btn_clear">Clear</button>
               </div>
             </div>
           </div>
 
           <div class="grid-macro-bottom">
             <div class="card">
-              <div class="card-head"><h2>Recorded Events</h2><span class="hint">Click delay to edit · × to remove</span></div>
+              <div class="card-head"><h2 data-i18n="card_rec_events">Recorded Events</h2><span class="hint">Click delay to edit · × to remove</span></div>
               <div class="table-wrap" id="macroEventsTable"></div>
             </div>
             <div class="card">
-              <div class="card-head"><h2>Saved Macro Library</h2></div>
+              <div class="card-head"><h2 data-i18n="card_mac_lib">Saved Macro Library</h2></div>
               <div id="macroLibraryList" class="library-list"></div>
             </div>
           </div>
@@ -495,8 +495,8 @@
         <section class="view" id="view-triggers">
           <div class="view-head">
             <div>
-              <h1>Smart Triggers & Targeting</h1>
-              <p class="subtitle">Lock clicking to specific windows, pixel colors, idle time, user movement, or schedules.</p>
+              <h1 data-i18n="trig_title">Smart Triggers & Targeting</h1>
+              <p class="subtitle" data-i18n="trig_sub">Lock clicking to specific windows, pixel colors, idle time, user movement, or schedules.</p>
             </div>
           </div>
 
@@ -504,14 +504,14 @@
             <!-- Window Targeting -->
             <div class="card">
               <div class="card-head">
-                <h2>Window Targeting</h2>
-                <label class="switch-label"><input type="checkbox" id="winEnabled"/><span class="sw"></span>Enabled</label>
+                <h2 data-i18n="card_win_target">Window Targeting</h2>
+                <label class="switch-label"><input type="checkbox" id="winEnabled"/><span class="sw"></span><span data-i18n="lbl_enabled">Enabled</span></label>
               </div>
               <div class="row-gap mb-10">
                 <select id="winSelect" class="flex-1"></select>
-                <button class="btn-secondary-sm" id="btnWinRefresh">Refresh</button>
-                <button class="btn-secondary-sm" id="btnWinFocus" title="Bring target window to front">Focus</button>
-                <button class="btn-secondary-sm" id="btnWinPick">Pick</button>
+                <button class="btn-secondary-sm" id="btnWinRefresh" data-i18n="btn_refresh">Refresh</button>
+                <button class="btn-secondary-sm" id="btnWinFocus" title="Bring target window to front" data-i18n="btn_focus">Focus</button>
+                <button class="btn-secondary-sm" id="btnWinPick" data-i18n="btn_pick">Pick</button>
               </div>
               <div class="field mb-10">
                 <label>Optional Title Substring Filter</label>
@@ -528,8 +528,8 @@
             <!-- Pixel Color Trigger -->
             <div class="card">
               <div class="card-head">
-                <h2>Pixel Color Trigger</h2>
-                <button class="btn-secondary-sm" id="btnPickPixel">Pick Pixel & Color</button>
+                <h2 data-i18n="card_pixel_trig">Pixel Color Trigger</h2>
+                <button class="btn-secondary-sm" id="btnPickPixel" data-i18n="btn_pick_pixel">Pick Pixel & Color</button>
               </div>
               <div class="field mb-10">
                 <label>Trigger Mode</label>
@@ -554,7 +554,7 @@
                   <div class="row-gap">
                     <input type="color" id="pxColorPicker" value="#00ff88" class="color-input"/>
                     <input type="text" id="pxColorHex" value="#00FF88" class="mono flex-1"/>
-                    <button class="btn-secondary-sm" id="btnSamplePixelNow">Sample</button>
+                    <button class="btn-secondary-sm" id="btnSamplePixelNow" data-i18n="btn_sample">Sample</button>
                   </div>
                 </div>
               </div>
@@ -576,7 +576,7 @@
 
             <!-- Idle & Mouse-Move Auto-Pause -->
             <div class="card">
-              <div class="card-head"><h2>AFK & Co-Op Safety</h2></div>
+              <div class="card-head"><h2 data-i18n="card_afk">AFK & Co-Op Safety</h2></div>
               <label class="switch-label mb-8"><input type="checkbox" id="idleEnabled"/><span class="sw"></span>Wait until PC is idle before starting</label>
               <div class="grid-2 mb-10">
                 <div class="field"><label>Idle Threshold (sec)</label><input type="number" id="idleSeconds" min="1" max="86400" value="60" class="mono"/></div>
@@ -592,7 +592,7 @@
 
             <!-- Scheduler -->
             <div class="card">
-              <div class="card-head"><h2>Wall-Clock Scheduler</h2></div>
+              <div class="card-head"><h2 data-i18n="card_sched">Wall-Clock Scheduler</h2></div>
               <label class="switch-label mb-10"><input type="checkbox" id="schedEnabled"/><span class="sw"></span>Wait for scheduled local start time</label>
               <div class="grid-2 mb-10">
                 <div class="field"><label>Start Time (HH:MM:SS)</label><input type="time" step="1" id="schedStart" value="09:00:00" class="mono"/></div>
@@ -611,25 +611,25 @@
         <section class="view" id="view-hotkeys">
           <div class="view-head">
             <div>
-              <h1>Global Hotkeys</h1>
-              <p class="subtitle">Works inside any application or full-screen game. Supports keyboard combos and mouse middle / side buttons (X1 / X2).</p>
+              <h1 data-i18n="hk_title">Global Hotkeys</h1>
+              <p class="subtitle" data-i18n="hk_sub">Works inside any application or full-screen game. Supports keyboard combos and mouse middle / side buttons (X1 / X2).</p>
             </div>
-            <button class="btn-secondary-sm" id="btnResetHotkeys">Reset Defaults</button>
+            <button class="btn-secondary-sm" id="btnResetHotkeys" data-i18n="btn_reset_defaults">Reset Defaults</button>
           </div>
 
           <div class="card mb-12">
             <div class="row-between">
               <div>
-                <div class="label-strong">Start / Stop Activation Mode</div>
+                <div class="label-strong" data-i18n="lbl_act_mode">Start / Stop Activation Mode</div>
                 <div class="hint">Toggle clicks until pressed again; Hold clicks only while holding the trigger key or mouse button.</div>
               </div>
               <div class="seg-mini" id="hotkeyActMode">
-                <button data-val="toggle" class="active">Toggle</button>
-                <button data-val="hold">Hold to Click</button>
+                <button data-val="toggle" class="active" data-i18n="hk_toggle">Toggle</button>
+                <button data-val="hold" data-i18n="hk_hold">Hold to Click</button>
               </div>
             </div>
             <div class="divider"></div>
-            <label class="switch-label"><input type="checkbox" id="suppressHotkey"/><span class="sw"></span>Suppress bound hotkey so it isn't passed through to the active app</label>
+            <label class="switch-label"><input type="checkbox" id="suppressHotkey"/><span class="sw"></span><span data-i18n="lbl_suppress">Suppress bound hotkey so it isn't passed through to the active app</span></label>
           </div>
 
           <div class="hotkey-grid" id="hotkeyGrid"></div>
@@ -643,13 +643,13 @@
         <section class="view" id="view-profiles">
           <div class="view-head">
             <div>
-              <h1>Profiles & Presets</h1>
-              <p class="subtitle">Save complete clicker, sequence, and trigger setups. Switch anytime from the top bar or system tray.</p>
+              <h1 data-i18n="prof_title">Profiles & Presets</h1>
+              <p class="subtitle" data-i18n="prof_sub">Save complete clicker, sequence, and trigger setups. Switch anytime from the top bar or system tray.</p>
             </div>
             <div class="btn-row">
-              <button class="btn-secondary-sm" id="btnProfileImport">Import JSON</button>
-              <button class="btn-secondary-sm" id="btnProfileExport">Export Active</button>
-              <button class="btn-primary-sm" id="btnProfileSaveNew">+ Save Current</button>
+              <button class="btn-secondary-sm" id="btnProfileImport" data-i18n="btn_import_json">Import JSON</button>
+              <button class="btn-secondary-sm" id="btnProfileExport" data-i18n="btn_export_active">Export Active</button>
+              <button class="btn-primary-sm" id="btnProfileSaveNew" data-i18n="btn_save_current">+ Save Current</button>
             </div>
           </div>
 
@@ -660,10 +660,10 @@
         <section class="view" id="view-testpad">
           <div class="view-head">
             <div>
-              <h1>Click Test Pad & CPS Meter</h1>
-              <p class="subtitle">Hover inside the pad and trigger your hotkey — anti-self-click temporarily allows testing right here.</p>
+              <h1 data-i18n="tp_title">Click Test Pad & CPS Meter</h1>
+              <p class="subtitle" data-i18n="tp_sub">Hover inside the pad and trigger your hotkey — anti-self-click temporarily allows testing right here.</p>
             </div>
-            <button class="btn-secondary-sm" id="btnTestReset">Reset Meter</button>
+            <button class="btn-secondary-sm" id="btnTestReset" data-i18n="btn_reset_meter">Reset Meter</button>
           </div>
 
           <div class="grid-4 mb-12">
@@ -676,14 +676,14 @@
           <div class="test-pad" id="testPad">
             <div class="test-pad-inner">
               <div class="tp-count mono" id="tpCount">0</div>
-              <div class="tp-caption">CLICK, DOUBLE-CLICK, OR SCROLL HERE TO MEASURE</div>
-              <div class="tp-last mono" id="tpLast">Waiting for input…</div>
+              <div class="tp-caption" data-i18n="tp_caption">CLICK, DOUBLE-CLICK, OR SCROLL HERE TO MEASURE</div>
+              <div class="tp-last mono" id="tpLast" data-i18n="tp_waiting">Waiting for input…</div>
             </div>
           </div>
 
           <div class="card mt-12">
             <div class="card-head">
-              <h2>Live CPS & Interval Waveform</h2>
+              <h2 data-i18n="tp_chart">Live CPS & Interval Waveform</h2>
               <span class="hint mono" id="tpScrollCount">Scroll events: 0</span>
             </div>
             <canvas id="cpsChart" width="900" height="170"></canvas>
@@ -694,20 +694,17 @@
         <section class="view" id="view-settings">
           <div class="view-head">
             <div>
-              <h1>Settings, Stats & Activity Log</h1>
-              <p class="subtitle">Customize appearance, Windows integration, precision timing, and safety guards.</p>
+              <h1 data-i18n="set_title">Settings, Stats & Activity Log</h1>
+              <p class="subtitle" data-i18n="set_sub">Customize appearance, Windows integration, precision timing, and safety guards.</p>
             </div>
-            <button class="btn-secondary-sm" id="btnOpenDataDir">Open Data Folder</button>
+            <button class="btn-secondary-sm" id="btnOpenDataDir" data-i18n="btn_open_dir">Open Data Folder</button>
           </div>
 
           <div class="grid-2 mb-12">
             <div class="card">
               <div class="card-head"><h2 data-i18n="appearance">Appearance</h2></div>
               <label class="label mb-6" data-i18n="language">Language</label>
-              <div class="seg-mini mb-12" id="langPicker">
-                <button data-val="en" class="active">English</button>
-                <button data-val="pt">Português</button>
-              </div>
+              <select id="langPicker" class="mb-12" style="width:100%"></select>
               <label class="label mb-6" data-i18n="accent_color">Accent Color</label>
               <div class="swatch-row mb-12" id="accentPicker">
                 <button data-val="emerald" class="accent-dot emerald" title="Emerald"></button>
@@ -716,7 +713,7 @@
                 <button data-val="amber" class="accent-dot amber" title="Amber"></button>
                 <button data-val="rose" class="accent-dot rose" title="Rose"></button>
               </div>
-              <label class="label mb-6">Surface Theme</label>
+              <label class="label mb-6" data-i18n="surface_theme">Surface Theme</label>
               <div class="radio-cards" id="surfacePicker">
                 <button data-val="obsidian" class="active">Obsidian</button>
                 <button data-val="midnight">Midnight OLED</button>
@@ -725,33 +722,33 @@
             </div>
 
             <div class="card">
-              <div class="card-head"><h2>Engine & Safety</h2></div>
+              <div class="card-head"><h2 data-i18n="card_engine_safety">Engine & Safety</h2></div>
               <div class="stack-8">
-                <label class="switch-label"><input type="checkbox" id="prefAlwaysOnTop"/><span class="sw"></span>Keep PulseClick window always on top</label>
-                <label class="switch-label"><input type="checkbox" id="prefMinToTray"/><span class="sw"></span>Minimize to system tray when closing</label>
-                <label class="switch-label"><input type="checkbox" id="prefStartMin"/><span class="sw"></span>Start minimized to system tray</label>
-                <label class="switch-label"><input type="checkbox" id="prefStartup"/><span class="sw"></span>Launch automatically with Windows</label>
-                <label class="switch-label"><input type="checkbox" id="prefSound"/><span class="sw"></span>Play subtle sound cues (start / stop / pick)</label>
-                <label class="switch-label"><input type="checkbox" id="prefSpin"/><span class="sw"></span>High-precision spin-wait timer (sub-ms accuracy)</label>
-                <label class="switch-label"><input type="checkbox" id="prefFailsafe"/><span class="sw"></span>Fail-safe corner stop (slam cursor to 0,0)</label>
-                <label class="switch-label"><input type="checkbox" id="prefAntiSelf"/><span class="sw"></span>Anti-self-click protection (except Test Pad)</label>
+                <label class="switch-label"><input type="checkbox" id="prefAlwaysOnTop"/><span class="sw"></span><span data-i18n="pref_aot">Keep PulseClick window always on top</span></label>
+                <label class="switch-label"><input type="checkbox" id="prefMinToTray"/><span class="sw"></span><span data-i18n="pref_min_tray">Minimize to system tray when closing</span></label>
+                <label class="switch-label"><input type="checkbox" id="prefStartMin"/><span class="sw"></span><span data-i18n="pref_start_min">Start minimized to system tray</span></label>
+                <label class="switch-label"><input type="checkbox" id="prefStartup"/><span class="sw"></span><span data-i18n="pref_startup">Launch automatically with Windows</span></label>
+                <label class="switch-label"><input type="checkbox" id="prefSound"/><span class="sw"></span><span data-i18n="pref_sound">Play subtle sound cues (start / stop / pick)</span></label>
+                <label class="switch-label"><input type="checkbox" id="prefSpin"/><span class="sw"></span><span data-i18n="pref_spin">High-precision spin-wait timer (sub-ms accuracy)</span></label>
+                <label class="switch-label"><input type="checkbox" id="prefFailsafe"/><span class="sw"></span><span data-i18n="pref_failsafe">Fail-safe corner stop (slam cursor to 0,0)</span></label>
+                <label class="switch-label"><input type="checkbox" id="prefAntiSelf"/><span class="sw"></span><span data-i18n="pref_antiself">Anti-self-click protection (except Test Pad)</span></label>
               </div>
             </div>
           </div>
 
           <div class="grid-4 mb-12">
-            <div class="stat-card"><span class="stat-label">Lifetime Clicks</span><span class="stat-value mono" id="stLifeClicks">0</span></div>
-            <div class="stat-card"><span class="stat-label">Sessions Run</span><span class="stat-value mono" id="stLifeSessions">0</span></div>
-            <div class="stat-card"><span class="stat-label">Total Active Time</span><span class="stat-value mono" id="stLifeTime">0s</span></div>
-            <div class="stat-card"><span class="stat-label">All-Time Peak CPS</span><span class="stat-value mono" id="stPeakCps">0.0</span></div>
+            <div class="stat-card"><span class="stat-label" data-i18n="st_life_clicks">Lifetime Clicks</span><span class="stat-value mono" id="stLifeClicks">0</span></div>
+            <div class="stat-card"><span class="stat-label" data-i18n="st_sessions">Sessions Run</span><span class="stat-value mono" id="stLifeSessions">0</span></div>
+            <div class="stat-card"><span class="stat-label" data-i18n="st_runtime">Total Active Time</span><span class="stat-value mono" id="stLifeTime">0s</span></div>
+            <div class="stat-card"><span class="stat-label" data-i18n="st_peak_cps">All-Time Peak CPS</span><span class="stat-value mono" id="stPeakCps">0.0</span></div>
           </div>
 
           <div class="card">
             <div class="card-head">
-              <h2>Activity Log</h2>
+              <h2 data-i18n="card_log">Activity Log</h2>
               <div class="btn-row">
-                <button class="btn-ghost-danger" id="btnResetStats">Reset Lifetime Stats</button>
-                <button class="btn-secondary-sm" id="btnClearLogs">Clear Log</button>
+                <button class="btn-ghost-danger" id="btnResetStats" data-i18n="btn_reset_stats">Reset Lifetime Stats</button>
+                <button class="btn-secondary-sm" id="btnClearLogs" data-i18n="btn_clear_log">Clear Log</button>
               </div>
             </div>
             <div class="log-box" id="logBox"></div>
@@ -771,8 +768,8 @@
       </div>
       <div id="modalBody"></div>
       <div class="modal-foot">
-        <button class="btn-secondary-sm" id="modalCancel">Cancel</button>
-        <button class="btn-primary-sm" id="modalConfirm">Confirm</button>
+        <button class="btn-secondary-sm" id="modalCancel" data-i18n="btn_cancel">Cancel</button>
+        <button class="btn-primary-sm" id="modalConfirm" data-i18n="btn_confirm">Confirm</button>
       </div>
     </div>
   </div>

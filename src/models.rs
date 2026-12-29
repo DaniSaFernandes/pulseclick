@@ -782,7 +782,7 @@ impl Default for AppPreferences {
             anti_self_click: true,
             hud_x: 24,
             hud_y: 24,
-            language: "en".to_string(),
+            language: "auto".to_string(),
         }
     }
 }

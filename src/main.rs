@@ -22,8 +22,10 @@ use crate::models::{
 };
 use crate::overlays::{open_picker, show_mini_hud, update_mini_hud, update_pin_overlay};
 use crate::store::{set_startup_enabled, Store};
-use crate::tray::{destroy_tray, init_tray, update_tray_state, TrayCommand};
-use crate::win_util::{enable_per_monitor_dpi, play_cue, set_dark_titlebar};
+use crate::tray::{destroy_tray, init_tray, set_tray_language, update_tray_state, TrayCommand};
+use crate::win_util::{
+    detect_system_language, enable_per_monitor_dpi, play_cue, resolve_language, set_dark_titlebar,
+};
 use parking_lot::Mutex;
 use serde::Deserialize;
 use serde_json::{json, Value};
@@ -45,6 +47,7 @@ use wry::WebViewBuilder;
 
 const INDEX_HTML: &str = include_str!("../ui/index.html");
 const STYLES_CSS: &str = include_str!("../ui/styles.css");
+const I18N_JS: &str = include_str!("../ui/i18n.js");
 const APP_JS: &str = include_str!("../ui/app.js");
 const LOGO_64_B64: &str = include_str!("../assets/logo-64.b64");
 const APP_ICON_RGBA: &[u8] = include_bytes!("../assets/icon-64.rgba");
@@ -52,7 +55,7 @@ const APP_ICON_RGBA: &[u8] = include_bytes!("../assets/icon-64.rgba");
 fn build_bundled_html() -> String {
     INDEX_HTML
         .replace("<!--__INLINE_CSS__-->", &format!("<style>\n{}\n</style>", STYLES_CSS))
-        .replace("<!--__INLINE_JS__-->", &format!("<script>\n{}\n</script>", APP_JS))
+        .replace("<!--__INLINE_JS__-->", &format!("<script>\n{}\n</script>\n<script>\n{}\n</script>", I18N_JS, APP_JS))
         .replace("__LOGO_DATA_URI__", &format!("data:image/png;base64,{}", LOGO_64_B64.trim()))
 }
 
@@ -188,6 +191,7 @@ fn send_full_state(webview: &wry::WebView, st: &AppState) {
         "macros": macros,
         "windows": windows,
         "telemetry": tele,
+        "detected_language": detect_system_language(),
         "config_path": st.store.config_path().display().to_string(),
     });
     push_event(webview, "full_state", &data);
@@ -456,6 +460,7 @@ fn main() {
     init_tray(
         store.list_profiles(),
         config.active_profile_id.clone(),
+        resolve_language(&config.prefs.language),
         move |cmd| {
             let _ = tray_proxy.send_event(AppEvent::Tray(cmd));
         },
@@ -724,6 +729,7 @@ fn main() {
                                 st.config = next_cfg;
                                 update_hotkeys(st.config.hotkeys.clone());
                                 update_record_options(st.config.macro_options.clone());
+                                set_tray_language(&resolve_language(&st.config.prefs.language));
                                 if st.config.prefs.always_on_top != prev_aot {
                                     window.set_always_on_top(st.config.prefs.always_on_top);
                                 }

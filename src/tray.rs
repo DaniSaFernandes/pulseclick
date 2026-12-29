@@ -48,6 +48,7 @@ struct TrayContext {
     last_tip_update: Option<Instant>,
     hud_on: bool,
     pins_on: bool,
+    lang: String,
     active_profile_id: String,
     profiles: Vec<ProfileData>,
     hicon_idle: usize,
@@ -118,7 +119,7 @@ fn build_circle_hicon(r: u8, g: u8, b: u8) -> HICON {
     }
 }
 
-pub fn init_tray<F>(profiles: Vec<ProfileData>, active_profile_id: String, on_cmd: F)
+pub fn init_tray<F>(profiles: Vec<ProfileData>, active_profile_id: String, lang: String, on_cmd: F)
 where
     F: Fn(TrayCommand) + Send + Sync + 'static,
 {
@@ -172,6 +173,7 @@ where
             last_tip_update: None,
             hud_on: false,
             pins_on: false,
+            lang,
             active_profile_id,
             profiles,
             hicon_idle: hicon_idle.0 as usize,
@@ -299,8 +301,31 @@ fn dispatch_cmd(cmd: TrayCommand) {
     }
 }
 
+pub fn set_tray_language(lang: &str) {
+    if let Some(ctx) = tray_slot().lock().as_mut() {
+        ctx.lang = lang.to_string();
+    }
+}
+
+fn tray_labels(lang: &str) -> (&'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str, &'static str) {
+    // (open, start, stop, pause, resume, panic, hud, pins, profiles, exit)
+    match lang {
+        "pt" => ("Abrir PulseClick", "Iniciar cliques", "Parar cliques", "Pausar", "Retomar", "Parar Tudo (Libertar)", "Mini HUD flutuante", "Pinos no ecrã", "Perfis", "Sair do PulseClick"),
+        "es" => ("Abrir PulseClick", "Iniciar clics", "Detener clics", "Pausar", "Reanudar", "Parada total (Liberar)", "Mini HUD flotante", "Pines en pantalla", "Perfiles", "Salir de PulseClick"),
+        "fr" => ("Ouvrir PulseClick", "Démarrer", "Arrêter", "Pause", "Reprendre", "Arrêt d'urgence", "Mini HUD flottant", "Repères à l'écran", "Profils", "Quitter PulseClick"),
+        "de" => ("PulseClick öffnen", "Klicken starten", "Klicken stoppen", "Pause", "Fortsetzen", "Not-Stopp (Alles lösen)", "Mini-HUD einblenden", "Bildschirm-Pins", "Profile", "PulseClick beenden"),
+        "it" => ("Apri PulseClick", "Avvia clic", "Ferma clic", "Pausa", "Riprendi", "Arresto emergenza", "Mini HUD mobile", "Segnalini schermo", "Profili", "Esci da PulseClick"),
+        "nl" => ("PulseClick openen", "Start klikken", "Stop klikken", "Pauzeren", "Hervatten", "Noodstop (Alles los)", "Zwevende Mini-HUD", "Schermpinnen", "Profielen", "PulseClick afsluiten"),
+        "pl" => ("Otwórz PulseClick", "Start klikania", "Stop klikania", "Wstrzymaj", "Wznów", "Stop awaryjny", "Mini HUD", "Znaczniki ekranu", "Profile", "Zamknij PulseClick"),
+        "ru" => ("Открыть PulseClick", "Начать клики", "Остановить клики", "Пауза", "Продолжить", "Экстренный стоп", "Мини-HUD", "Метки на экране", "Профили", "Выход"),
+        "ja" => ("PulseClickを開く", "クリック開始", "クリック停止", "一時停止", "再開", "緊急停止（全解除）", "ミニHUD表示", "画面ピン表示", "プロファイル", "終了"),
+        "zh" => ("打开 PulseClick", "开始点击", "停止点击", "暂停", "继续", "紧急停止（释放全部）", "浮动迷你 HUD", "屏幕标点", "配置档", "退出 PulseClick"),
+        _ => ("Open PulseClick", "Start Clicking", "Stop Clicking", "Pause", "Resume", "Panic Stop (Release All)", "Floating Mini HUD", "On-Screen Pin Markers", "Profiles", "Exit PulseClick"),
+    }
+}
+
 unsafe fn show_context_menu(hwnd: HWND) {
-    let (is_running, is_paused, hud_on, pins_on, active_id, profiles) = {
+    let (is_running, is_paused, hud_on, pins_on, lang, active_id, profiles) = {
         let slot = tray_slot().lock();
         let Some(ctx) = slot.as_ref() else {
             return;
@@ -314,38 +339,41 @@ unsafe fn show_context_menu(hwnd: HWND) {
             ctx.cur_state == EngineState::Paused,
             ctx.hud_on,
             ctx.pins_on,
+            ctx.lang.clone(),
             ctx.active_profile_id.clone(),
             ctx.profiles.clone(),
         )
     };
+    let (lbl_open, lbl_start, lbl_stop, lbl_pause, lbl_resume, lbl_panic, lbl_hud, lbl_pins, lbl_prof, lbl_exit) =
+        tray_labels(&lang);
 
     unsafe {
         let hmenu = CreatePopupMenu().unwrap_or_default();
-        let show_w = to_wide_null("Open PulseClick");
+        let show_w = to_wide_null(lbl_open);
         let _ = AppendMenuW(hmenu, MF_STRING, IDM_SHOW, PCWSTR(show_w.as_ptr()));
         let _ = AppendMenuW(hmenu, MF_SEPARATOR, 0, PCWSTR::null());
 
-        let ss_w = to_wide_null(if is_running { "Stop Clicking" } else { "Start Clicking" });
+        let ss_w = to_wide_null(if is_running { lbl_stop } else { lbl_start });
         let _ = AppendMenuW(hmenu, MF_STRING, IDM_START_STOP, PCWSTR(ss_w.as_ptr()));
 
         if is_running {
-            let pr_w = to_wide_null(if is_paused { "Resume" } else { "Pause" });
+            let pr_w = to_wide_null(if is_paused { lbl_resume } else { lbl_pause });
             let _ = AppendMenuW(hmenu, MF_STRING, IDM_PAUSE_RESUME, PCWSTR(pr_w.as_ptr()));
         }
 
-        let panic_w = to_wide_null("Panic Stop (Release All)");
+        let panic_w = to_wide_null(lbl_panic);
         let _ = AppendMenuW(hmenu, MF_STRING, IDM_PANIC, PCWSTR(panic_w.as_ptr()));
 
         let _ = AppendMenuW(hmenu, MF_SEPARATOR, 0, PCWSTR::null());
 
-        let hud_w = to_wide_null("Floating Mini HUD");
+        let hud_w = to_wide_null(lbl_hud);
         let _ = AppendMenuW(
             hmenu,
             MF_STRING | if hud_on { MF_CHECKED } else { MF_UNCHECKED },
             IDM_TOGGLE_HUD,
             PCWSTR(hud_w.as_ptr()),
         );
-        let pin_w = to_wide_null("On-Screen Pin Markers");
+        let pin_w = to_wide_null(lbl_pins);
         let _ = AppendMenuW(
             hmenu,
             MF_STRING | if pins_on { MF_CHECKED } else { MF_UNCHECKED },
@@ -363,11 +391,11 @@ unsafe fn show_context_menu(hwnd: HWND) {
                 PCWSTR(name_w.as_ptr()),
             );
         }
-        let prof_w = to_wide_null("Profiles");
+        let prof_w = to_wide_null(lbl_prof);
         let _ = AppendMenuW(hmenu, MF_POPUP, sub.0 as usize, PCWSTR(prof_w.as_ptr()));
 
         let _ = AppendMenuW(hmenu, MF_SEPARATOR, 0, PCWSTR::null());
-        let exit_w = to_wide_null("Exit PulseClick");
+        let exit_w = to_wide_null(lbl_exit);
         let _ = AppendMenuW(hmenu, MF_STRING, IDM_EXIT, PCWSTR(exit_w.as_ptr()));
 
         let mut pt = POINT::default();

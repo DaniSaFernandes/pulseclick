@@ -13,6 +13,7 @@
     windows: [],
     telemetry: null,
     capturingTarget: null,
+    detectedLanguage: "en",
   };
 
   let saveTimer = null;
@@ -70,81 +71,51 @@
   }
 
   // =========================================================================
-  // I18N (EN / PT)
+  // I18N (11 languages — English ALWAYS first, Auto-detects Windows PC locale)
   // =========================================================================
-  const I18N = {
-    en: {
-      nav_clicker: "Clicker",
-      nav_sequence: "Sequence",
-      nav_macros: "Macros",
-      nav_triggers: "Triggers",
-      nav_hotkeys: "Hotkeys",
-      nav_profiles: "Profiles",
-      nav_testpad: "Test Pad",
-      nav_settings: "Settings",
-      hud_short: "Mini HUD",
-      pins_short: "Pins",
-      panic_stop: "Panic Stop",
-      clicker_title: "Auto Clicker",
-      clicker_sub: "Precision timing, humanization, burst/ramp pacing, targeting, and input dispatch.",
-      mode_clicker: "Clicker",
-      mode_sequence: "Sequence",
-      mode_macro: "Macro",
-      macro_playback: "Playback Settings",
-      appearance: "Appearance",
-      language: "Language",
-      accent_color: "Accent Color",
-      start: "Start",
-      stop: "Stop",
-      idle: "IDLE",
-      running: "RUNNING",
-      paused: "PAUSED",
-      armed: "ARMED",
-      countdown: "COUNTDOWN",
-      recording: "RECORDING",
-    },
-    pt: {
-      nav_clicker: "Clicker",
-      nav_sequence: "Sequência",
-      nav_macros: "Macros",
-      nav_triggers: "Gatilhos",
-      nav_hotkeys: "Atalhos",
-      nav_profiles: "Perfis",
-      nav_testpad: "Teste CPS",
-      nav_settings: "Ajustes",
-      hud_short: "Mini HUD",
-      pins_short: "Pinos",
-      panic_stop: "Parar Tudo",
-      clicker_title: "Auto Clicker",
-      clicker_sub: "Ritmo preciso, humanização, rajada/rampa, mira e envio de cliques.",
-      mode_clicker: "Clicker",
-      mode_sequence: "Sequência",
-      mode_macro: "Macro",
-      macro_playback: "Reprodução",
-      appearance: "Aparência",
-      language: "Idioma",
-      accent_color: "Cor de Destaque",
-      start: "Iniciar",
-      stop: "Parar",
-      idle: "PRONTO",
-      running: "ATIVO",
-      paused: "PAUSADO",
-      armed: "AGUARDANDO",
-      countdown: "CONTAGEM",
-      recording: "GRAVANDO",
-    },
-  };
-  function tr(key) {
-    const lang = state.config?.prefs?.language || "en";
-    return (I18N[lang] && I18N[lang][key]) || I18N.en[key] || key;
+  const LANGUAGES = window.PULSE_LANGUAGES || [{ code: "en", label: "English" }];
+  const I18N = window.PULSE_I18N || { en: {} };
+
+  function langLabel(code) {
+    const found = LANGUAGES.find((l) => l.code === code);
+    return found ? found.label : code;
   }
-  function applyLang() {
-    const lang = state.config?.prefs?.language || "en";
-    document.querySelectorAll("[data-i18n]").forEach((el) => {
-      el.textContent = tr(el.dataset.i18n);
+
+  function effectiveLang() {
+    const pref = (state.config?.prefs?.language || "auto").toLowerCase();
+    if (!pref || pref === "auto") return state.detectedLanguage || "en";
+    return I18N[pref] ? pref : "en";
+  }
+
+  function tr(key) {
+    const lang = effectiveLang();
+    return (I18N[lang] && I18N[lang][key] !== undefined)
+      ? I18N[lang][key]
+      : (I18N.en && I18N.en[key] !== undefined ? I18N.en[key] : key);
+  }
+
+  function populateLanguageSelectors() {
+    const det = langLabel(state.detectedLanguage || "en");
+    const autoText = String(tr("auto_label")).replace("{lang}", det);
+    const curVal = state.config?.prefs?.language || "auto";
+    // English is strictly FIRST in every language selector!
+    const html = LANGUAGES.map((l) => {
+      const label = l.code === "auto" ? autoText : l.label;
+      return `<option value="${l.code}" ${curVal === l.code ? "selected" : ""}>${escHtml(label)}</option>`;
+    }).join("");
+    ["langQuickSelect", "langPicker"].forEach((id) => {
+      const el = $(id);
+      if (el) el.innerHTML = html;
     });
-    $("btnLangQuick").textContent = lang.toUpperCase();
-    setActiveSeg($("langPicker"), lang);
+  }
+
+  function applyLang() {
+    const lang = effectiveLang();
+    document.querySelectorAll("[data-i18n]").forEach((el) => {
+      const v = tr(el.dataset.i18n);
+      if (typeof v === "string") el.textContent = v;
+    });
+    populateLanguageSelectors();
     document.documentElement.lang = lang;
   }
 
@@ -239,21 +210,17 @@
     ipc("load_profile", { id: e.target.value });
   };
 
-  $("btnLangQuick").onclick = () => {
+  function onLanguageChange(val) {
     if (!state.config) return;
-    state.config.prefs.language = state.config.prefs.language === "pt" ? "en" : "pt";
+    state.config.prefs.language = val;
     applyLang();
     renderAll();
     scheduleSave();
-  };
-  $("langPicker").addEventListener("click", (e) => {
-    const b = e.target.closest("button");
-    if (!b || !state.config) return;
-    state.config.prefs.language = b.dataset.val;
-    applyLang();
-    renderAll();
-    scheduleSave();
-  });
+    const resolved = effectiveLang();
+    toast(String(tr("lang_switched")).replace("{lang}", langLabel(resolved)));
+  }
+  $("langQuickSelect").onchange = (e) => onLanguageChange(e.target.value);
+  $("langPicker").onchange = (e) => onLanguageChange(e.target.value);
   $("quickPresets").addEventListener("click", (e) => {
     const b = e.target.closest(".qpreset");
     if (!b) return;
@@ -1275,13 +1242,13 @@
   // HOTKEYS
   // =========================================================================
   const HK_DEFS = [
-    { key: "toggle_start_stop", title: "Start / Stop Clicking", desc: "Primary global trigger (Toggle or Hold mode)" },
-    { key: "pause_resume", title: "Pause / Resume", desc: "Temporarily pause active clicking or sequence" },
-    { key: "panic_stop", title: "Panic Emergency Stop", desc: "Kills all loops and releases every button/key" },
-    { key: "record_macro", title: "Record / Stop Macro", desc: "Begin or end global mouse & keyboard capture" },
-    { key: "play_macro", title: "Play / Stop Macro", desc: "Trigger playback of the active macro" },
-    { key: "pick_position", title: "Quick Pick Coordinate", desc: "Open 8× magnifier loupe to set fixed position" },
-    { key: "toggle_hud", title: "Toggle Mini Floating HUD", desc: "Show or hide the always-on-top compact pill" },
+    { key: "toggle_start_stop", i18n: "hk_d_toggle" },
+    { key: "pause_resume", i18n: "hk_d_pause" },
+    { key: "panic_stop", i18n: "hk_d_panic" },
+    { key: "record_macro", i18n: "hk_d_record" },
+    { key: "play_macro", i18n: "hk_d_play" },
+    { key: "pick_position", i18n: "hk_d_pick" },
+    { key: "toggle_hud", i18n: "hk_d_hud" },
   ];
 
   function renderHotkeys() {
@@ -1291,12 +1258,17 @@
       const b = hk[d.key];
       const cap = state.capturingTarget === d.key;
       const isConflict = conflicts.has(d.key);
+      const pair = tr(d.i18n);
+      const title = Array.isArray(pair) ? pair[0] : d.key;
+      const desc = Array.isArray(pair) ? pair[1] : "";
+      const unbound = tr("hk_unbound");
+      const btnText = cap ? tr("hk_capture_prompt") : escHtml(b?.display || unbound);
       return `<div class="hk-card ${isConflict ? "conflict" : ""}">
         <div>
-          <div class="hk-title">${d.title}${isConflict ? `<span class="hk-conflict-tag">CONFLICT</span>` : ""}</div>
-          <div class="hk-desc">${d.desc}</div>
+          <div class="hk-title">${escHtml(title)}${isConflict ? `<span class="hk-conflict-tag">${escHtml(tr("hk_conflict"))}</span>` : ""}</div>
+          <div class="hk-desc">${escHtml(desc)}</div>
         </div>
-        <button class="hk-btn ${cap ? "capturing" : ""}" data-hk="${d.key}">${cap ? "Press key / X1 / X2…" : escHtml(b?.display || "Unbound")}</button>
+        <button class="hk-btn ${cap ? "capturing" : ""}" data-hk="${d.key}">${btnText}</button>
       </div>`;
     }).join("");
     $("hotkeyGrid").querySelectorAll(".hk-btn").forEach((btn) => {
@@ -1632,7 +1604,7 @@
 
     const isRec = t.state === "recording";
     $("btnMacroRecord").classList.toggle("recording", isRec);
-    $("macroRecLabel").textContent = isRec ? `Stop (${t.recorded_events_count})` : "Record";
+    $("macroRecLabel").textContent = isRec ? `${tr("stop")} (${t.recorded_events_count})` : tr("btn_record");
 
     $("topCps").textContent = Number(t.live_cps || 0).toFixed(1);
     $("topClicks").textContent = Number(t.session_clicks || 0).toLocaleString();
@@ -1686,6 +1658,7 @@
         state.profiles = data.profiles || [];
         state.macros = data.macros || [];
         state.windows = data.windows || [];
+        if (data.detected_language) state.detectedLanguage = data.detected_language;
         renderAll();
         if (data.telemetry) applyTelemetry(data.telemetry);
         break;
