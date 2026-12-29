@@ -1,4 +1,8 @@
-# PulseClick
+<p align="center">
+  <img src="assets/logo.png" width="128" alt="PulseClick Logo" />
+</p>
+
+<h1 align="center">PulseClick</h1>
 
 A full-featured, ultra-lightweight (~2 MB) native Windows autoclicker, multi-point sequence builder, global macro recorder, and smart-trigger automation suite built with Rust, Win32 APIs, and Edge WebView2.
 

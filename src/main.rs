@@ -46,11 +46,14 @@ use wry::WebViewBuilder;
 const INDEX_HTML: &str = include_str!("../ui/index.html");
 const STYLES_CSS: &str = include_str!("../ui/styles.css");
 const APP_JS: &str = include_str!("../ui/app.js");
+const LOGO_64_B64: &str = include_str!("../assets/logo-64.b64");
+const APP_ICON_RGBA: &[u8] = include_bytes!("../assets/icon-64.rgba");
 
 fn build_bundled_html() -> String {
     INDEX_HTML
         .replace("<!--__INLINE_CSS__-->", &format!("<style>\n{}\n</style>", STYLES_CSS))
         .replace("<!--__INLINE_JS__-->", &format!("<script>\n{}\n</script>", APP_JS))
+        .replace("__LOGO_DATA_URI__", &format!("data:image/png;base64,{}", LOGO_64_B64.trim()))
 }
 
 #[derive(Debug)]
@@ -83,39 +86,7 @@ struct AppState {
 }
 
 fn build_app_icon() -> Option<Icon> {
-    let size = 32usize;
-    let mut rgba = vec![0u8; size * size * 4];
-    let c = (size as f32 - 1.0) / 2.0;
-    for y in 0..size {
-        for x in 0..size {
-            let dx = x as f32 - c;
-            let dy = y as f32 - c;
-            let d = (dx * dx + dy * dy).sqrt();
-            let idx = (y * size + x) * 4;
-            if d <= 15.0 && d >= 11.2 {
-                rgba[idx] = 16;
-                rgba[idx + 1] = 22;
-                rgba[idx + 2] = 30;
-                rgba[idx + 3] = 255;
-            } else if d < 11.2 && d >= 8.2 {
-                rgba[idx] = 16;
-                rgba[idx + 1] = 185;
-                rgba[idx + 2] = 129;
-                rgba[idx + 3] = 255;
-            } else if d < 8.2 && d >= 4.2 {
-                rgba[idx] = 16;
-                rgba[idx + 1] = 22;
-                rgba[idx + 2] = 30;
-                rgba[idx + 3] = 255;
-            } else if d < 4.2 {
-                rgba[idx] = 52;
-                rgba[idx + 1] = 211;
-                rgba[idx + 2] = 153;
-                rgba[idx + 3] = 255;
-            }
-        }
-    }
-    Icon::from_rgba(rgba, size as u32, size as u32).ok()
+    Icon::from_rgba(APP_ICON_RGBA.to_vec(), 64, 64).ok()
 }
 
 fn ensure_single_instance() -> Option<windows::Win32::Foundation::HANDLE> {
