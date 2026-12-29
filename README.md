@@ -43,3 +43,7 @@ cargo build --release
 ```
 
 Configuration, custom profiles, and saved macros are stored in `%APPDATA%\PulseClick\`.
+
+## License
+
+Copyright © 2026 DaniSaFernandes. **All Rights Reserved.** See [LICENSE](LICENSE) for full terms — personal, non-commercial use of official releases is permitted; redistribution, modification, and resale are prohibited. The software is provided "as is" without warranty.
