@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-accent="emerald" data-surface="obsidian">
+<html lang="en" data-accent="emerald" data-surface="obsidian" data-ui-mode="simple">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -7,7 +7,158 @@
   <!--__INLINE_CSS__-->
 </head>
 <body>
-  <div class="app-shell">
+  <!-- Compact Simple Mode Shell -->
+  <div class="simple-shell" id="simpleShell">
+    <header class="simple-head">
+      <div class="simple-brand">
+        <img src="__LOGO_DATA_URI__" alt="PulseClick" width="24" height="24" class="simple-logo" />
+        <span class="simple-brand-name">PulseClick</span>
+      </div>
+      <div class="simple-head-right">
+        <div class="mode-pill-group ui-mode-pill" id="uiModeSwitchSimple">
+          <button data-ui="simple" class="active" data-i18n="ui_simple">Simple</button>
+          <button data-ui="advanced" data-i18n="ui_advanced">Advanced</button>
+        </div>
+        <button class="btn-icon-sm" id="btnSimplePin" title="Keep window always on top">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>
+        </button>
+        <select id="langSimpleSelect" class="lang-select-compact" title="Language"></select>
+      </div>
+    </header>
+
+    <div class="simple-status">
+      <div class="status-pill state-idle" id="simpleStatusPill">
+        <span class="status-dot"></span>
+        <span id="simpleStatusLabel">IDLE</span>
+      </div>
+      <div class="simple-metrics">
+        <span class="simple-metric"><b class="mono" id="simpleCps">0.0</b> <span data-i18n="metric_cps">CPS</span></span>
+        <span class="simple-metric"><b class="mono" id="simpleClicks">0</b> <span data-i18n="metric_clicks">CLICKS</span></span>
+      </div>
+    </div>
+
+    <div class="smart-banner hidden simple-banner" id="simpleSmartBanner"></div>
+
+    <div class="simple-card">
+      <div class="simple-card-head">
+        <h2 data-i18n="simple_speed">Click Speed</h2>
+        <div class="seg-mini" id="simpleSpeedMode">
+          <button data-val="cps" class="active">CPS</button>
+          <button data-val="fixed" data-i18n="simple_interval">Interval</button>
+        </div>
+      </div>
+
+      <div id="simpleCpsPane">
+        <div class="simple-cps-row">
+          <input type="number" id="simpleCpsInput" min="0.1" max="10000" step="0.5" value="10" class="simple-cps-num mono" />
+          <span class="simple-cps-unit">CPS</span>
+          <input type="range" id="simpleCpsSlider" min="1" max="100" step="0.5" value="10" class="slider flex-1" />
+        </div>
+        <div class="simple-chips-row">
+          <div class="preset-chips" id="simpleCpsChips">
+            <button class="chip" data-cps="1">1</button>
+            <button class="chip" data-cps="5">5</button>
+            <button class="chip" data-cps="10">10</button>
+            <button class="chip" data-cps="20">20</button>
+            <button class="chip" data-cps="50">50</button>
+          </div>
+          <span class="hint mono" id="simpleIntervalHint">1 click every 100 ms</span>
+        </div>
+      </div>
+
+      <div id="simpleIntPane" class="hidden">
+        <div class="grid-3">
+          <div class="field"><label>Min</label><input type="number" id="simpleMin" min="0" max="59" value="0" class="mono"/></div>
+          <div class="field"><label>Sec</label><input type="number" id="simpleSec" min="0" max="59" value="0" class="mono"/></div>
+          <div class="field"><label>ms</label><input type="number" id="simpleMs" min="0" max="999" value="100" class="mono"/></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="simple-card">
+      <div class="grid-2">
+        <div class="field">
+          <label data-i18n="lbl_btn">Mouse Button</label>
+          <select id="simpleButton">
+            <option value="left">Left</option>
+            <option value="right">Right</option>
+            <option value="middle">Middle</option>
+            <option value="x1">X1 (Back)</option>
+            <option value="x2">X2 (Forward)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label data-i18n="lbl_ctype">Click Type</label>
+          <select id="simpleClickType">
+            <option value="single">Single</option>
+            <option value="double">Double</option>
+            <option value="triple">Triple</option>
+            <option value="hold">Hold Down</option>
+          </select>
+        </div>
+      </div>
+    </div>
+
+    <div class="simple-card simple-stack">
+      <div class="simple-line">
+        <span class="simple-line-label" data-i18n="simple_repeat">Repeat</span>
+        <div class="seg-mini" id="simpleRepeatSeg">
+          <button data-val="infinite" class="active" data-i18n="rep_inf">Until Stopped</button>
+          <button data-val="count" data-i18n="rep_count">Click Count</button>
+        </div>
+      </div>
+      <div class="simple-sub-row hidden" id="simpleRepeatCountRow">
+        <input type="number" id="simpleRepeatCount" min="1" max="100000000" value="100" class="mono simple-count-inp"/>
+        <span class="hint" data-i18n="simple_times">times</span>
+      </div>
+
+      <div class="simple-divider"></div>
+
+      <div class="simple-line">
+        <span class="simple-line-label" data-i18n="simple_cursor">Target</span>
+        <div class="seg-mini" id="simpleLocSeg">
+          <button data-val="current_cursor" class="active" data-i18n="loc_cursor">Follow Cursor</button>
+          <button data-val="fixed_point" data-i18n="loc_fixed">Fixed Point</button>
+        </div>
+      </div>
+      <div class="simple-sub-row hidden" id="simpleFixedRow">
+        <span class="simple-coord-pill mono" id="simpleCoordPill">960, 540</span>
+        <button class="btn-secondary-sm" id="btnSimplePick">
+          <svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="7"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg>
+          <span data-i18n="simple_pick">Pick</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="simple-card simple-hotkey-bar">
+      <div class="row-gap">
+        <span class="simple-line-label" data-i18n="simple_hotkey">Hotkey</span>
+        <button class="hk-btn simple-hk-btn" id="btnSimpleHotkey">F6</button>
+      </div>
+      <div class="seg-mini" id="simpleActMode">
+        <button data-val="toggle" class="active" data-i18n="hk_toggle">Toggle</button>
+        <button data-val="hold" data-i18n="hk_hold">Hold</button>
+      </div>
+    </div>
+
+    <footer class="simple-foot">
+      <div class="simple-hero-row">
+        <button class="btn-primary-hero simple-hero-btn" id="btnSimpleStartStop">
+          <span id="simpleStartStopLabel">Start</span>
+          <kbd id="kbdSimpleStartStop">F6</kbd>
+        </button>
+        <button class="btn-icon simple-pause-btn" id="btnSimplePause" title="Pause / Resume" disabled>
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>
+        </button>
+      </div>
+      <div class="simple-foot-meta">
+        <span class="simple-emerg" id="simpleEmergencyText">Emergency stop: F8 · Ctrl+Shift+Esc</span>
+        <button class="simple-link-btn" id="btnGoAdvanced" data-i18n="simple_more_tools">Sequences, Macros & Triggers →</button>
+      </div>
+    </footer>
+  </div>
+
+  <div class="app-shell" id="appShell">
     <!-- Left Navigation Rail -->
     <aside class="sidebar">
       <div class="brand">
@@ -107,6 +258,10 @@
         </div>
 
         <div class="topbar-actions">
+          <div class="mode-pill-group ui-mode-pill" id="uiModeSwitchAdv">
+            <button data-ui="simple" data-i18n="ui_simple">Simple</button>
+            <button data-ui="advanced" class="active" data-i18n="ui_advanced">Advanced</button>
+          </div>
           <select id="profileQuickSelect" class="select-compact" title="Quick switch profile"></select>
           <button class="btn-icon" id="btnPause" title="Pause / Resume" disabled>
             <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor"><rect x="6" y="5" width="4" height="14" rx="1"/><rect x="14" y="5" width="4" height="14" rx="1"/></svg>

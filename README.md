@@ -8,6 +8,7 @@ A full-featured, ultra-lightweight (~2 MB) native Windows autoclicker, multi-poi
 
 ## Features
 
+- **Simple & Advanced Modes**: Starts in a compact, uncluttered **Simple Mode** (`440 × 596`) with just Click Speed (CPS or Interval), Button/Type, Repeat, Target, Hotkey, and Start/Stop. Toggle **Advanced Mode** anytime in one click for the full 8-tab studio — window size is remembered automatically, and switching to a sequence/macro profile auto-expands.
 - **Precision Auto Clicker**: Target CPS (`0.01–10,000`) or exact `H:M:S:ms:µs` interval with `timeBeginPeriod(1)` + hybrid spin-wait timing, Uniform & Gaussian humanizer jitter, configurable press/hold duration + jitter, Burst mode, CPS Ramp mode, Repeat limits (infinite / click count / duration), Start countdown, and modifier key holds (`Ctrl` / `Alt` / `Shift` / `Win`).
 - **Buttons & Actions**: Left, Right, Middle, X1 (Back), X2 (Forward); Single, Double, Triple, Hold Down, Release Only, and 4-way Scroll.
 - **Cursor Targeting & Dispatch**: Follow cursor, Fixed coordinate, or Random Region (Uniform or centered Gaussian) with Instant / Linear / Humanized Cubic Bézier movement, cursor restore, and `SendInput` / Legacy `mouse_event` / Background `PostMessage` backends.

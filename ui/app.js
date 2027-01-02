@@ -103,10 +103,37 @@
       const label = l.code === "auto" ? autoText : l.label;
       return `<option value="${l.code}" ${curVal === l.code ? "selected" : ""}>${escHtml(label)}</option>`;
     }).join("");
-    ["langQuickSelect", "langPicker"].forEach((id) => {
+    ["langQuickSelect", "langPicker", "langSimpleSelect"].forEach((id) => {
       const el = $(id);
       if (el) el.innerHTML = html;
     });
+  }
+
+  function formatEveryMs(ms) {
+    if (ms >= 1000) return `${(ms / 1000).toFixed(ms % 1000 === 0 ? 0 : 2)} s`;
+    if (ms >= 1) return `${ms >= 10 ? ms.toFixed(0) : ms.toFixed(1)} ms`;
+    return `${ms.toFixed(2)} ms`;
+  }
+
+  function updateSimpleDynamicText() {
+    if (!state.config) return;
+    const c = state.config.clicker;
+    const hk = state.config.hotkeys;
+    const pinBtn = $("btnSimplePin");
+    if (pinBtn) pinBtn.title = tr("simple_pin_tip");
+    const em = $("simpleEmergencyText");
+    if (em) em.textContent = String(tr("simple_emergency")).replace("{key}", hk.panic_stop?.display || "F8");
+    const hint = $("simpleIntervalHint");
+    if (hint) {
+      const ms = 1000 / Math.max(0.01, Number(c.target_cps) || 1);
+      hint.textContent = String(tr("simple_every")).replace("{ms}", formatEveryMs(ms));
+    }
+    const hkBtn = $("btnSimpleHotkey");
+    if (hkBtn) {
+      const cap = state.capturingTarget === "toggle_start_stop";
+      hkBtn.classList.toggle("capturing", cap);
+      hkBtn.textContent = cap ? tr("hk_capture_prompt") : (hk.toggle_start_stop?.display || tr("hk_unbound"));
+    }
   }
 
   function applyLang() {
@@ -116,6 +143,7 @@
       if (typeof v === "string") el.textContent = v;
     });
     populateLanguageSelectors();
+    updateSimpleDynamicText();
     document.documentElement.lang = lang;
   }
 
@@ -174,11 +202,46 @@
     openModal(title, `<p style="margin:0;color:var(--text-muted);line-height:1.5">${escHtml(msg)}</p>`, confirmLabel, onConfirm);
   }
 
+  function cancelHotkeyCaptureIfActive() {
+    if (state.capturingTarget) {
+      state.capturingTarget = null;
+      ipc("cancel_capture_hotkey");
+    }
+  }
+
+  function setUiMode(mode) {
+    if (!state.config || (mode !== "simple" && mode !== "advanced")) return;
+    cancelHotkeyCaptureIfActive();
+    ipc("set_allow_self_click_temp", { allow: false });
+    flushSave();
+    state.config.prefs.ui_mode = mode;
+    if (mode === "simple") state.config.mode = "clicker";
+    document.documentElement.dataset.uiMode = mode;
+    setActiveUiModeButtons(mode);
+    ipc("set_ui_mode", { mode });
+  }
+
+  function setActiveUiModeButtons(mode) {
+    ["uiModeSwitchSimple", "uiModeSwitchAdv"].forEach((id) => {
+      const el = $(id);
+      if (!el) return;
+      el.querySelectorAll("button").forEach((b) => {
+        b.classList.toggle("active", b.dataset.ui === mode);
+      });
+    });
+  }
+
+  window.addEventListener("blur", () => {
+    ipc("set_allow_self_click_temp", { allow: false });
+  });
+
   // Navigation
   $("navList").addEventListener("click", (e) => {
     const btn = e.target.closest(".nav-item");
     if (!btn) return;
     const tab = btn.dataset.tab;
+    cancelHotkeyCaptureIfActive();
+    ipc("set_allow_self_click_temp", { allow: false });
     document.querySelectorAll(".nav-item").forEach((b) => b.classList.toggle("active", b === btn));
     document.querySelectorAll(".view").forEach((v) => v.classList.toggle("active", v.id === `view-${tab}`));
     if (tab === "triggers") ipc("list_windows");
@@ -190,10 +253,30 @@
     if (btn) btn.click();
   }
 
+  // UI Mode switches
+  ["uiModeSwitchSimple", "uiModeSwitchAdv"].forEach((id) => {
+    const el = $(id);
+    if (!el) return;
+    el.addEventListener("click", (e) => {
+      const b = e.target.closest("button");
+      if (!b || !b.dataset.ui) return;
+      setUiMode(b.dataset.ui);
+    });
+  });
+  $("btnGoAdvanced").onclick = () => setUiMode("advanced");
+
   // Topbar & Sidebar controls
   $("btnStartStop").onclick = () => { flushSave(); ipc("toggle_start_stop"); };
   $("btnPause").onclick = () => ipc("pause_resume");
   $("btnPanic").onclick = () => ipc("panic_stop");
+  $("btnSimpleStartStop").onclick = () => { flushSave(); ipc("toggle_start_stop"); };
+  $("btnSimplePause").onclick = () => ipc("pause_resume");
+  $("btnSimplePin").onclick = () => {
+    if (!state.config) return;
+    state.config.prefs.always_on_top = !state.config.prefs.always_on_top;
+    renderAll();
+    scheduleSave();
+  };
   $("btnToggleHud").onclick = () => {
     if (!state.config) return;
     state.config.prefs.show_mini_hud = !state.config.prefs.show_mini_hud;
@@ -221,6 +304,7 @@
   }
   $("langQuickSelect").onchange = (e) => onLanguageChange(e.target.value);
   $("langPicker").onchange = (e) => onLanguageChange(e.target.value);
+  $("langSimpleSelect").onchange = (e) => onLanguageChange(e.target.value);
   $("quickPresets").addEventListener("click", (e) => {
     const b = e.target.closest(".qpreset");
     if (!b) return;
@@ -243,10 +327,14 @@
   function renderAll() {
     const cfg = state.config;
     if (!cfg) return;
+    const uiMode = cfg.prefs.ui_mode === "advanced" ? "advanced" : "simple";
+    document.documentElement.dataset.uiMode = uiMode;
+    setActiveUiModeButtons(uiMode);
     document.documentElement.dataset.accent = cfg.prefs.accent || "emerald";
     document.documentElement.dataset.surface = cfg.prefs.surface || "obsidian";
     applyLang();
 
+    $("btnSimplePin").classList.toggle("active", !!cfg.prefs.always_on_top);
     $("btnToggleHud").classList.toggle("active", !!cfg.prefs.show_mini_hud);
     $("btnTogglePins").classList.toggle("active", !!cfg.prefs.show_pin_overlay);
     setActiveSeg($("engineModeSwitch"), cfg.mode);
@@ -265,13 +353,32 @@
     $("intUs").value = c.microseconds;
     updateComputedInterval();
 
+    // Simple Mode mirrors
+    setActiveSeg($("simpleSpeedMode"), c.interval_mode);
+    $("simpleCpsPane").classList.toggle("hidden", c.interval_mode !== "cps");
+    $("simpleIntPane").classList.toggle("hidden", c.interval_mode !== "fixed");
+    $("simpleCpsInput").value = c.target_cps;
+    $("simpleCpsSlider").value = Math.min(100, Math.max(1, c.target_cps));
+    $("simpleMin").value = c.minutes;
+    $("simpleSec").value = c.seconds;
+    $("simpleMs").value = c.milliseconds;
+    $("simpleButton").value = c.button;
+    if (Array.from($("simpleClickType").options).some((o) => o.value === c.click_type)) {
+      $("simpleClickType").value = c.click_type;
+    }
+    setActiveSeg($("simpleRepeatSeg"), c.repeat_mode);
+    $("simpleRepeatCountRow").classList.toggle("hidden", c.repeat_mode !== "count");
+    $("simpleRepeatCount").value = c.repeat_count;
+    setActiveSeg($("simpleLocSeg"), c.location_mode);
+    $("simpleFixedRow").classList.toggle("hidden", c.location_mode !== "fixed_point");
+    $("simpleCoordPill").textContent = `${c.fixed_x}, ${c.fixed_y}`;
+
     $("jitterEnabled").checked = c.jitter_enabled;
     $("jitterDist").value = c.jitter_distribution;
     $("jitterPct").value = c.jitter_percent;
     $("jitterMs").value = c.jitter_ms;
     $("minIntervalMs").value = c.min_interval_ms;
     $("maxIntervalMs").value = c.max_interval_ms;
-    $("jitterFields").style.opacity = c.jitter_enabled ? "1" : "0.45";
 
     $("dispatchBackend").value = c.backend;
     $("mouseButton").value = c.button;
@@ -303,8 +410,6 @@
     setActiveSeg($("repeatModeCards"), c.repeat_mode);
     $("repeatCount").value = c.repeat_count;
     $("repeatDurationSec").value = c.repeat_duration_sec;
-    $("repCountWrap").style.opacity = c.repeat_mode === "count" ? "1" : "0.45";
-    $("repDurWrap").style.opacity = c.repeat_mode === "duration" ? "1" : "0.45";
 
     $("burstEnabled").checked = c.burst_enabled;
     $("burstCount").value = c.burst_count;
@@ -379,11 +484,14 @@
     // Hotkeys
     const hk = cfg.hotkeys;
     $("kbdStartStop").textContent = hk.toggle_start_stop.display || "—";
+    $("kbdSimpleStartStop").textContent = hk.toggle_start_stop.display || "—";
     $("kbdPanic").textContent = hk.panic_stop.display || "—";
     $("kbdRec").textContent = hk.record_macro.display || "—";
     $("kbdPlayMacro").textContent = hk.play_macro.display || "—";
     setActiveSeg($("hotkeyActMode"), hk.activation_mode);
+    setActiveSeg($("simpleActMode"), hk.activation_mode);
     $("suppressHotkey").checked = hk.suppress_hotkey_key;
+    updateSimpleDynamicText();
     renderHotkeys();
 
     // Profiles
@@ -425,6 +533,9 @@
     $("moveDurationMs").disabled = c.movement_style === "instant";
     $("moveDurationMs").parentElement.classList.toggle("is-dim", c.movement_style === "instant");
     $("jitterFields").classList.toggle("is-dim", !c.jitter_enabled);
+    ["jitterDist", "jitterPct", "jitterMs", "minIntervalMs", "maxIntervalMs"].forEach((id) => {
+      $(id).disabled = !c.jitter_enabled;
+    });
     $("burstCount").disabled = !c.burst_enabled;
     $("burstCooldownMs").disabled = !c.burst_enabled;
     $("burstCount").parentElement.classList.toggle("is-dim", !c.burst_enabled);
@@ -437,6 +548,8 @@
     $("rampDurSec").parentElement.classList.toggle("is-dim", !c.ramp_enabled);
     $("repeatCount").disabled = c.repeat_mode !== "count";
     $("repeatDurationSec").disabled = c.repeat_mode !== "duration";
+    $("repCountWrap").classList.toggle("is-dim", c.repeat_mode !== "count");
+    $("repDurWrap").classList.toggle("is-dim", c.repeat_mode !== "duration");
     $("seqRepeatVal").disabled = state.config.sequence.repeat_mode === "infinite";
     $("macroRepeatVal").disabled = state.config.active_macro.repeat_mode === "infinite";
     $("recMoveDist").disabled = !state.config.macro_options.record_mouse_moves;
@@ -526,23 +639,40 @@
       warnings.push({ text: "Duplicate hotkey binding detected — two actions share the same key.", action: "hotkeys", actionLabel: "Fix Hotkeys" });
     }
     const host = $("smartBanner");
+    const simpleHost = $("simpleSmartBanner");
     const bannerKey = (isDanger ? "D:" : "W:") + warnings.map((w) => w.text).join("|");
     if (bannerKey === updateSmartBanner._lastKey) return;
     updateSmartBanner._lastKey = bannerKey;
     if (!warnings.length) {
       host.classList.add("hidden");
       host.innerHTML = "";
+      if (simpleHost) {
+        simpleHost.classList.add("hidden");
+        simpleHost.innerHTML = "";
+      }
       return;
     }
-    host.className = `smart-banner mb-10 ${isDanger ? "danger" : ""}`;
-    host.innerHTML = warnings
+    const html = warnings
       .map(
         (w) => `<div class="smart-banner-row"><span>${escHtml(w.text)}</span>${
           w.action ? `<button class="banner-link" data-jump="${w.action}">${escHtml(w.actionLabel)}</button>` : ""
         }</div>`
       )
       .join("");
+    host.className = `smart-banner mb-10 ${isDanger ? "danger" : ""}`;
+    host.innerHTML = html;
     host.querySelectorAll("[data-jump]").forEach((b) => (b.onclick = () => switchTab(b.dataset.jump)));
+    if (simpleHost) {
+      simpleHost.className = `smart-banner simple-banner ${isDanger ? "danger" : ""}`;
+      simpleHost.innerHTML = html;
+      simpleHost.querySelectorAll("[data-jump]").forEach((b) => {
+        b.onclick = () => {
+          const target = b.dataset.jump;
+          setUiMode("advanced");
+          setTimeout(() => switchTab(target), 60);
+        };
+      });
+    }
   }
 
   function updateMacroDuration() {
@@ -589,7 +719,10 @@
     const v = Math.max(0.01, Math.min(10000, parseFloat(e.target.value) || 1));
     state.config.clicker.target_cps = v;
     $("targetCpsSlider").value = Math.min(120, Math.max(1, v));
+    $("simpleCpsInput").value = v;
+    $("simpleCpsSlider").value = Math.min(100, Math.max(1, v));
     updateComputedInterval();
+    updateSimpleDynamicText();
     updateClickerSummary();
     updateSmartBanner();
     scheduleSave();
@@ -598,7 +731,10 @@
     const v = parseFloat(e.target.value) || 1;
     state.config.clicker.target_cps = v;
     $("targetCps").value = v;
+    $("simpleCpsInput").value = v;
+    $("simpleCpsSlider").value = Math.min(100, Math.max(1, v));
     updateComputedInterval();
+    updateSimpleDynamicText();
     updateClickerSummary();
     updateSmartBanner();
     scheduleSave();
@@ -611,6 +747,117 @@
       renderAll();
       scheduleSave();
     };
+  });
+
+  // Simple Mode bindings
+  $("simpleSpeedMode").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || !state.config) return;
+    state.config.clicker.interval_mode = b.dataset.val;
+    renderAll();
+    scheduleSave();
+  });
+  $("simpleCpsInput").oninput = (e) => {
+    if (!state.config) return;
+    const v = Math.max(0.1, Math.min(10000, parseFloat(e.target.value) || 1));
+    state.config.clicker.target_cps = v;
+    $("simpleCpsSlider").value = Math.min(100, Math.max(1, v));
+    $("targetCps").value = v;
+    $("targetCpsSlider").value = Math.min(120, Math.max(1, v));
+    updateComputedInterval();
+    updateSimpleDynamicText();
+    updateClickerSummary();
+    updateSmartBanner();
+    scheduleSave();
+  };
+  $("simpleCpsSlider").oninput = (e) => {
+    if (!state.config) return;
+    const v = parseFloat(e.target.value) || 1;
+    state.config.clicker.target_cps = v;
+    $("simpleCpsInput").value = v;
+    $("targetCps").value = v;
+    $("targetCpsSlider").value = Math.min(120, Math.max(1, v));
+    updateComputedInterval();
+    updateSimpleDynamicText();
+    updateClickerSummary();
+    updateSmartBanner();
+    scheduleSave();
+  };
+  ["simpleMin", "simpleSec", "simpleMs"].forEach((id) => {
+    $(id).oninput = (e) => {
+      if (!state.config) return;
+      const val = Math.max(0, parseInt(e.target.value, 10) || 0);
+      state.config.clicker.hours = 0;
+      state.config.clicker.microseconds = 0;
+      if (id === "simpleMin") state.config.clicker.minutes = val;
+      if (id === "simpleSec") state.config.clicker.seconds = val;
+      if (id === "simpleMs") state.config.clicker.milliseconds = val;
+      $("intHours").value = 0;
+      $("intMinutes").value = state.config.clicker.minutes;
+      $("intSeconds").value = state.config.clicker.seconds;
+      $("intMs").value = state.config.clicker.milliseconds;
+      $("intUs").value = 0;
+      updateClickerSummary();
+      updateSmartBanner();
+      scheduleSave();
+    };
+  });
+  $("simpleButton").onchange = (e) => {
+    if (!state.config) return;
+    state.config.clicker.button = e.target.value;
+    $("mouseButton").value = e.target.value;
+    updateClickerSummary();
+    scheduleSave();
+  };
+  $("simpleClickType").onchange = (e) => {
+    if (!state.config) return;
+    state.config.clicker.click_type = e.target.value;
+    $("clickType").value = e.target.value;
+    applyFieldStates();
+    updateClickerSummary();
+    updateSmartBanner();
+    scheduleSave();
+  };
+  $("simpleRepeatSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || !state.config) return;
+    state.config.clicker.repeat_mode = b.dataset.val;
+    renderAll();
+    scheduleSave();
+  });
+  $("simpleRepeatCount").oninput = (e) => {
+    if (!state.config) return;
+    const v = Math.max(1, parseInt(e.target.value, 10) || 1);
+    state.config.clicker.repeat_count = v;
+    $("repeatCount").value = v;
+    updateClickerSummary();
+    scheduleSave();
+  };
+  $("simpleLocSeg").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || !state.config) return;
+    state.config.clicker.location_mode = b.dataset.val;
+    renderAll();
+    scheduleSave();
+  });
+  $("btnSimplePick").onclick = () => ipc("pick_point", { purpose: "fixed_point", is_region: false });
+  $("btnSimpleHotkey").onclick = () => {
+    if (state.capturingTarget === "toggle_start_stop") {
+      state.capturingTarget = null;
+      ipc("cancel_capture_hotkey");
+    } else {
+      state.capturingTarget = "toggle_start_stop";
+      ipc("capture_hotkey", { target: "toggle_start_stop" });
+    }
+    updateSimpleDynamicText();
+  };
+  $("simpleActMode").addEventListener("click", (e) => {
+    const b = e.target.closest("button");
+    if (!b || !state.config) return;
+    state.config.hotkeys.activation_mode = b.dataset.val;
+    setActiveSeg($("simpleActMode"), b.dataset.val);
+    setActiveSeg($("hotkeyActMode"), b.dataset.val);
+    scheduleSave();
   });
 
   const bindNum = (id, setter) => {
@@ -661,11 +908,7 @@
   bindInt("intMs", (v) => (state.config.clicker.milliseconds = Math.max(0, v)));
   bindInt("intUs", (v) => (state.config.clicker.microseconds = Math.max(0, v)));
 
-  $("jitterEnabled").onchange = (e) => {
-    state.config.clicker.jitter_enabled = e.target.checked;
-    $("jitterFields").style.opacity = e.target.checked ? "1" : "0.45";
-    scheduleSave();
-  };
+  bindCheck("jitterEnabled", (v) => (state.config.clicker.jitter_enabled = v));
   bindVal("jitterDist", (v) => (state.config.clicker.jitter_distribution = v));
   bindNum("jitterPct", (v) => (state.config.clicker.jitter_percent = Math.max(0, Math.min(90, v))));
   bindNum("jitterMs", (v) => (state.config.clicker.jitter_ms = Math.max(0, v)));
@@ -771,6 +1014,7 @@
     state.config.sequence.steps.push(newStep());
     renderSequenceList();
     $("navSeqCount").textContent = state.config.sequence.steps.length;
+    updateSeqDuration();
     scheduleSave();
   };
   $("btnRunSequence").onclick = () => { flushSave(); ipc("start", { mode: "sequence" }); };
@@ -1123,6 +1367,7 @@
       inp.oninput = (e) => {
         const i = parseInt(inp.dataset.i, 10);
         state.config.active_macro.events[i].delay_ms = Math.max(0, parseFloat(e.target.value) || 0);
+        updateMacroDuration();
         scheduleSave();
       };
     });
@@ -1596,6 +1841,18 @@
     $("btnStartStop").classList.toggle("running", active);
     $("startStopLabel").textContent = active ? tr("stop") : tr("start");
     $("btnPause").disabled = !active;
+
+    // Simple Mode telemetry mirror
+    const sp = $("simpleStatusPill");
+    if (sp) {
+      sp.className = `status-pill state-${t.state}`;
+      $("simpleStatusLabel").textContent = labels[t.state] || t.state;
+      $("simpleCps").textContent = Number(t.live_cps || 0).toFixed(1);
+      $("simpleClicks").textContent = Number(t.session_clicks || 0).toLocaleString();
+      $("btnSimpleStartStop").classList.toggle("running", active);
+      $("simpleStartStopLabel").textContent = active ? tr("stop") : tr("start");
+      $("btnSimplePause").disabled = !active;
+    }
     // Keep live banner memoized
     if (t.input_blocked_warning !== applyTelemetry._lastBlocked) {
       applyTelemetry._lastBlocked = t.input_blocked_warning;
@@ -1643,11 +1900,17 @@
 
     const logBox = $("logBox");
     if (logBox && Array.isArray(t.recent_logs)) {
-      logBox.innerHTML = t.recent_logs
-        .slice(-60)
-        .reverse()
-        .map((l) => `<div class="log-row"><span class="log-ts">${escHtml(l.ts)}</span><span class="log-${escHtml(l.level)}">${escHtml(l.message)}</span></div>`)
-        .join("");
+      const logs = t.recent_logs;
+      const last = logs.length ? logs[logs.length - 1] : null;
+      const logKey = `${logs.length}:${last ? last.ts : ""}:${last ? last.message : ""}`;
+      if (logKey !== applyTelemetry._lastLogKey) {
+        applyTelemetry._lastLogKey = logKey;
+        logBox.innerHTML = logs
+          .slice(-60)
+          .reverse()
+          .map((l) => `<div class="log-row"><span class="log-ts">${escHtml(l.ts)}</span><span class="log-${escHtml(l.level)}">${escHtml(l.message)}</span></div>`)
+          .join("");
+      }
     }
   }
 
@@ -1709,8 +1972,12 @@
         if (!state.config) break;
         if (r.purpose === "fixed_point") {
           state.config.clicker.location_mode = "fixed_point";
-          state.config.clicker.fixed_x = state.config.triggers.window.client_relative ? r.rel_x : r.x;
-          state.config.clicker.fixed_y = state.config.triggers.window.client_relative ? r.rel_y : r.y;
+          const useRel =
+            state.config.triggers.window.enabled &&
+            state.config.triggers.window.client_relative &&
+            state.config.triggers.window.hwnd !== 0;
+          state.config.clicker.fixed_x = useRel ? r.rel_x : r.x;
+          state.config.clicker.fixed_y = useRel ? r.rel_y : r.y;
           toast(`Fixed target set to (${r.x}, ${r.y})`);
         } else if (r.purpose === "region") {
           state.config.clicker.location_mode = "random_region";

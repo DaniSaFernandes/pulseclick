@@ -19,19 +19,21 @@ use crate::hooks::{
 use crate::models::{
     AppConfig, AppMode, BindingKind, EngineState, HotkeyBinding, MacroData, MacroEventKind,
     MouseButtonKind, PickerResult, PixelTriggerMode, ProfileData, SequenceStep, SequenceStepKind,
+    UiMode,
 };
 use crate::overlays::{open_picker, show_mini_hud, update_mini_hud, update_pin_overlay};
 use crate::store::{set_startup_enabled, Store};
 use crate::tray::{destroy_tray, init_tray, set_tray_language, update_tray_state, TrayCommand};
 use crate::win_util::{
     detect_system_language, enable_per_monitor_dpi, play_cue, resolve_language, set_dark_titlebar,
+    virtual_screen_bounds,
 };
 use parking_lot::Mutex;
 use serde::Deserialize;
 use serde_json::{json, Value};
 use std::sync::Arc;
 use std::time::Duration;
-use tao::dpi::LogicalSize;
+use tao::dpi::{LogicalSize, PhysicalPosition};
 use tao::event::{Event, WindowEvent};
 use tao::event_loop::{ControlFlow, EventLoopBuilder};
 use tao::platform::windows::WindowExtWindows;
@@ -396,6 +398,67 @@ fn start_picker_flow(
     }
 }
 
+const SIMPLE_W: f64 = 440.0;
+const SIMPLE_H: f64 = 596.0;
+const SIMPLE_MIN_W: f64 = 396.0;
+const SIMPLE_MIN_H: f64 = 530.0;
+const SIMPLE_MAX_W: f64 = 560.0;
+const SIMPLE_MAX_H: f64 = 760.0;
+const ADV_MIN_W: f64 = 960.0;
+const ADV_MIN_H: f64 = 640.0;
+
+pub fn clamp_window_origin(
+    x: i32,
+    y: i32,
+    w: i32,
+    h: i32,
+    vx: i32,
+    vy: i32,
+    vw: i32,
+    vh: i32,
+) -> (i32, i32) {
+    let max_x = vx + (vw - w).max(0);
+    let max_y = vy + (vh - h).max(0);
+    (x.clamp(vx, max_x), y.clamp(vy, max_y))
+}
+
+fn apply_window_ui_mode(window: &tao::window::Window, mode: UiMode, adv_w: u32, adv_h: u32) {
+    if window.is_maximized() {
+        window.set_maximized(false);
+    }
+    match mode {
+        UiMode::Simple => {
+            window.set_min_inner_size(Some(LogicalSize::new(SIMPLE_MIN_W, SIMPLE_MIN_H)));
+            window.set_max_inner_size(Some(LogicalSize::new(SIMPLE_MAX_W, SIMPLE_MAX_H)));
+            window.set_inner_size(LogicalSize::new(SIMPLE_W, SIMPLE_H));
+        }
+        UiMode::Advanced => {
+            let w = (adv_w as f64).max(ADV_MIN_W);
+            let h = (adv_h as f64).max(ADV_MIN_H);
+            window.set_max_inner_size::<LogicalSize<f64>>(None);
+            window.set_min_inner_size(Some(LogicalSize::new(ADV_MIN_W, ADV_MIN_H)));
+            window.set_inner_size(LogicalSize::new(w, h));
+            if let Ok(pos) = window.outer_position() {
+                let os = window.outer_size();
+                let (vx, vy, vw, vh) = virtual_screen_bounds();
+                let (cx, cy) = clamp_window_origin(
+                    pos.x,
+                    pos.y,
+                    os.width as i32,
+                    os.height as i32,
+                    vx,
+                    vy,
+                    vw,
+                    vh,
+                );
+                if cx != pos.x || cy != pos.y {
+                    window.set_outer_position(PhysicalPosition::new(cx, cy));
+                }
+            }
+        }
+    }
+}
+
 fn bring_window_to_front(window: &tao::window::Window) {
     window.set_visible(true);
     window.set_minimized(false);
@@ -421,13 +484,24 @@ fn main() {
     let event_loop = EventLoopBuilder::<AppEvent>::with_user_event().build();
     let proxy = event_loop.create_proxy();
 
-    let window = WindowBuilder::new()
+    let mut wb = WindowBuilder::new()
         .with_title("PulseClick")
-        .with_inner_size(LogicalSize::new(1220.0, 810.0))
-        .with_min_inner_size(LogicalSize::new(960.0, 640.0))
         .with_window_icon(build_app_icon())
         .with_always_on_top(config.prefs.always_on_top)
-        .with_visible(!(launch_minimized || config.prefs.start_minimized))
+        .with_visible(!(launch_minimized || config.prefs.start_minimized));
+    wb = match config.prefs.ui_mode {
+        UiMode::Simple => wb
+            .with_inner_size(LogicalSize::new(SIMPLE_W, SIMPLE_H))
+            .with_min_inner_size(LogicalSize::new(SIMPLE_MIN_W, SIMPLE_MIN_H))
+            .with_max_inner_size(LogicalSize::new(SIMPLE_MAX_W, SIMPLE_MAX_H)),
+        UiMode::Advanced => {
+            let w = (config.prefs.adv_width as f64).max(ADV_MIN_W);
+            let h = (config.prefs.adv_height as f64).max(ADV_MIN_H);
+            wb.with_inner_size(LogicalSize::new(w, h))
+                .with_min_inner_size(LogicalSize::new(ADV_MIN_W, ADV_MIN_H))
+        }
+    };
+    let window = wb
         .build(&event_loop)
         .expect("Failed to create PulseClick window");
 
@@ -503,6 +577,21 @@ fn main() {
 
         match event {
             Event::WindowEvent { event: win_ev, .. } => match win_ev {
+                WindowEvent::Resized(size) => {
+                    let mut st = state_for_loop.lock();
+                    if st.config.prefs.ui_mode == UiMode::Advanced
+                        && window.is_visible()
+                        && !window.is_maximized()
+                    {
+                        let scale = window.scale_factor();
+                        let lw = (size.width as f64 / scale).round();
+                        let lh = (size.height as f64 / scale).round();
+                        if lw >= ADV_MIN_W && lh >= ADV_MIN_H {
+                            st.config.prefs.adv_width = lw as u32;
+                            st.config.prefs.adv_height = lh as u32;
+                        }
+                    }
+                }
                 WindowEvent::CloseRequested => {
                     let st = state_for_loop.lock();
                     if st.config.prefs.minimize_to_tray_on_close && !st.exiting {
@@ -617,6 +706,11 @@ fn main() {
                             st.config.clicker = prof.clicker.clone();
                             st.config.sequence = prof.sequence.clone();
                             st.config.triggers = prof.triggers.clone();
+                            if prof.mode != AppMode::Clicker && st.config.prefs.ui_mode == UiMode::Simple {
+                                st.config.prefs.ui_mode = UiMode::Advanced;
+                                let (aw, ah) = (st.config.prefs.adv_width, st.config.prefs.adv_height);
+                                apply_window_ui_mode(&window, UiMode::Advanced, aw, ah);
+                            }
                             let _ = st.store.save_config(&st.config);
                             sync_pins(&st);
                             update_tray_state(
@@ -716,20 +810,52 @@ fn main() {
                             let st = state_for_loop.lock();
                             send_full_state(&webview, &st);
                         }
+                        "set_ui_mode" => {
+                            let mode_opt = msg
+                                .payload
+                                .get("mode")
+                                .and_then(|v| serde_json::from_value::<UiMode>(v.clone()).ok());
+                            if let Some(next_mode) = mode_opt {
+                                cancel_capture_hotkey();
+                                let mut st = state_for_loop.lock();
+                                let prev_mode = st.config.prefs.ui_mode;
+                                st.config.prefs.ui_mode = next_mode;
+                                if next_mode == UiMode::Simple {
+                                    st.config.mode = AppMode::Clicker;
+                                }
+                                let (aw, ah) = (st.config.prefs.adv_width, st.config.prefs.adv_height);
+                                if prev_mode != next_mode {
+                                    apply_window_ui_mode(&window, next_mode, aw, ah);
+                                }
+                                let _ = st.store.save_config(&st.config);
+                                push_event(&webview, "config_updated", &json!(st.config));
+                            }
+                        }
                         "save_config" => {
                             if let Ok(mut next_cfg) = serde_json::from_value::<AppConfig>(msg.payload) {
                                 let mut st = state_for_loop.lock();
                                 let prev_startup = st.config.prefs.launch_at_startup;
                                 let prev_hud = st.config.prefs.show_mini_hud;
                                 let prev_aot = st.config.prefs.always_on_top;
-                                // Preserve live stats & authoritative dragged HUD coords managed by Rust
+                                let prev_ui_mode = st.config.prefs.ui_mode;
+                                // Preserve live stats, dragged HUD coords, and resized Advanced dimensions managed by Rust
                                 next_cfg.stats = st.config.stats.clone();
                                 next_cfg.prefs.hud_x = st.config.prefs.hud_x;
                                 next_cfg.prefs.hud_y = st.config.prefs.hud_y;
+                                next_cfg.prefs.adv_width = st.config.prefs.adv_width;
+                                next_cfg.prefs.adv_height = st.config.prefs.adv_height;
+                                if next_cfg.prefs.ui_mode == UiMode::Simple {
+                                    next_cfg.mode = AppMode::Clicker;
+                                }
                                 st.config = next_cfg;
                                 update_hotkeys(st.config.hotkeys.clone());
                                 update_record_options(st.config.macro_options.clone());
                                 set_tray_language(&resolve_language(&st.config.prefs.language));
+                                if st.config.prefs.ui_mode != prev_ui_mode {
+                                    cancel_capture_hotkey();
+                                    let (aw, ah) = (st.config.prefs.adv_width, st.config.prefs.adv_height);
+                                    apply_window_ui_mode(&window, st.config.prefs.ui_mode, aw, ah);
+                                }
                                 if st.config.prefs.always_on_top != prev_aot {
                                     window.set_always_on_top(st.config.prefs.always_on_top);
                                 }
@@ -960,6 +1086,11 @@ fn main() {
                                     st.config.clicker = prof.clicker.clone();
                                     st.config.sequence = prof.sequence.clone();
                                     st.config.triggers = prof.triggers.clone();
+                                    if prof.mode != AppMode::Clicker && st.config.prefs.ui_mode == UiMode::Simple {
+                                        st.config.prefs.ui_mode = UiMode::Advanced;
+                                        let (aw, ah) = (st.config.prefs.adv_width, st.config.prefs.adv_height);
+                                        apply_window_ui_mode(&window, UiMode::Advanced, aw, ah);
+                                    }
                                     let _ = st.store.save_config(&st.config);
                                     sync_pins(&st);
                                     update_tray_state(
@@ -1159,5 +1290,44 @@ mod tests {
         assert_eq!(steps[1].kind, SequenceStepKind::Drag);
         assert_eq!(steps[1].end_x, 500);
         assert_eq!(steps[1].end_y, 200);
+    }
+
+    #[test]
+    fn clamp_window_origin_keeps_window_on_virtual_screen() {
+        // Window extending beyond right and bottom edges
+        assert_eq!(
+            clamp_window_origin(1500, 900, 1220, 810, 0, 0, 1920, 1080),
+            (700, 270)
+        );
+        // Window left/top of a secondary monitor on negative X
+        assert_eq!(
+            clamp_window_origin(-2500, -100, 1220, 810, -1920, 0, 3840, 1080),
+            (-1920, 0)
+        );
+        // Already inside bounds
+        assert_eq!(
+            clamp_window_origin(120, 80, 1220, 810, 0, 0, 1920, 1080),
+            (120, 80)
+        );
+        // Window larger than viewport pins to origin
+        assert_eq!(
+            clamp_window_origin(100, 100, 2000, 1200, 0, 0, 1920, 1080),
+            (0, 0)
+        );
+    }
+
+    #[test]
+    fn ui_mode_defaults_to_simple_and_roundtrips_serde() {
+        let prefs = crate::models::AppPreferences::default();
+        assert_eq!(prefs.ui_mode, UiMode::Simple);
+        assert_eq!(prefs.adv_width, 1220);
+        assert_eq!(prefs.adv_height, 810);
+        let j = serde_json::to_string(&UiMode::Advanced).unwrap();
+        assert_eq!(j, "\"advanced\"");
+        let parsed: UiMode = serde_json::from_str("\"simple\"").unwrap();
+        assert_eq!(parsed, UiMode::Simple);
+        // Old config without ui_mode deserializes safely to Simple
+        let old: crate::models::AppPreferences = serde_json::from_str("{}").unwrap();
+        assert_eq!(old.ui_mode, UiMode::Simple);
     }
 }

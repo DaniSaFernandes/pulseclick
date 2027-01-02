@@ -3,6 +3,19 @@ use uuid::Uuid;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "snake_case")]
+pub enum UiMode {
+    Simple,
+    Advanced,
+}
+
+impl Default for UiMode {
+    fn default() -> Self {
+        Self::Simple
+    }
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
 pub enum AppMode {
     Clicker,
     Sequence,
@@ -763,6 +776,9 @@ pub struct AppPreferences {
     pub hud_x: i32,
     pub hud_y: i32,
     pub language: String,
+    pub ui_mode: UiMode,
+    pub adv_width: u32,
+    pub adv_height: u32,
 }
 
 impl Default for AppPreferences {
@@ -783,6 +799,9 @@ impl Default for AppPreferences {
             hud_x: 24,
             hud_y: 24,
             language: "auto".to_string(),
+            ui_mode: UiMode::Simple,
+            adv_width: 1220,
+            adv_height: 810,
         }
     }
 }
